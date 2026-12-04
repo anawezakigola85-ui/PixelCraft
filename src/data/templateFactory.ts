@@ -5,6 +5,7 @@
 
 import type { AspectRatio, Template } from '../lib/types'
 import { ASPECT_RATIOS } from '../lib/projects'
+import { resolveTemplateMedia } from './templateMedia'
 
 export type TemplateElement = Template['elements'][number]
 
@@ -124,6 +125,7 @@ export function makeTemplate(
     style,
     aspectRatio: aspect,
     background: '#090A0F',
+    media: resolveTemplateMedia(id, name, category),
     elements,
     layoutPreview: {
       colors: colors.slice(0, 4),

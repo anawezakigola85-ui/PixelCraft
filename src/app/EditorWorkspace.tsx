@@ -390,9 +390,18 @@ export default function EditorWorkspace() {
   const captionTrackId = tracks.find((t) => t.type === 'text')?.id || 'track-captions'
 
   const srcMime = (src?: string) => {
-    if (!src?.startsWith('data:')) return ''
-    const comma = src.indexOf(',')
-    return src.slice(5, comma >= 0 ? comma : undefined).split(';')[0].toLowerCase()
+    if (!src) return ''
+    if (src.startsWith('data:')) {
+      const comma = src.indexOf(',')
+      return src.slice(5, comma >= 0 ? comma : undefined).split(';')[0].toLowerCase()
+    }
+    // Remote template media (Wikimedia etc.) carries no data: MIME prefix, so
+    // classify it by its real file extension instead.
+    const clean = src.split('?')[0].split('#')[0].toLowerCase()
+    if (/\.(mp4|webm|ogv|mov|m4v)$/.test(clean)) return 'video/mp4'
+    if (/\.(mp3|wav|ogg|oga|m4a|flac)$/.test(clean)) return 'audio/mpeg'
+    if (/\.(png|jpe?g|webp|gif|avif|svg)$/.test(clean)) return 'image/jpeg'
+    return ''
   }
   const isVideoSrc = (src?: string) => srcMime(src).startsWith('video/')
   const isAudioSrc = (src?: string) => srcMime(src).startsWith('audio/')
@@ -885,13 +894,24 @@ export default function EditorWorkspace() {
       }, Date.now() + i))
       nextElements.push(...newElements)
       chooseElement = newElements[0]?.id
-      const templateTrackId = placement?.trackId || overlayTrackId
+      const media = asset.template.media
+      const templateTrackId = placement?.trackId || (media?.kind === 'video' ? videoTrackId : overlayTrackId)
       revealTrack(templateTrackId)
       nextClips.push({
         id: v4(), trackId: templateTrackId, start: placement?.start ?? 0, duration: 6,
-        name: asset.name, src: asset.thumbnail, params: { transition: 'fade' },
+        name: asset.name,
+        src: media?.src || asset.thumbnail,
+        params: {
+          transition: 'fade',
+          fadeIn: 0.45,
+          fadeOut: 0.45,
+          muted: true,
+          poster: media?.poster,
+          mediaTitle: media?.title,
+          mediaCredit: media ? `${media.creator} · ${media.license}` : undefined,
+        },
       })
-      message = `“${asset.name}” added with ${newElements.length} editable layers`
+      message = `“${asset.name}” added with ${newElements.length} editable layers${media ? ` and real ${media.kind}` : ''}`
     } else if (asset.kind === 'text' && asset.textPreset) {
       const preset = asset.textPreset
       const el = fullElement({
@@ -1463,6 +1483,7 @@ export default function EditorWorkspace() {
     aspectRatio: aspect,
     background: project?.background || '#111318',
     elements,
+    media: previewClip ? undefined : project?.media,
   }
 
   const renderClipMedia = (clip: Clip, className: string) => {
@@ -1497,12 +1518,15 @@ export default function EditorWorkspace() {
       clipPath,
     }
     const clipRate = Math.max(0.25, Math.min(4, Number(clip.params?.rate ?? clip.rate ?? 1)))
-    return clip.src?.startsWith('data:video') ? (
+    const poster = typeof clip.params?.poster === 'string' ? clip.params.poster : undefined
+    return isVideoSrc(clip.src) ? (
       <video
         src={clip.src}
+        poster={poster}
         className={className}
         style={style}
-        muted={volume === 0}
+        muted={volume === 0 || Boolean(clip.params?.muted)}
+        preload="metadata"
         ref={clip === backgroundClip ? videoRef : (el) => { if (el) el.playbackRate = clipRate }}
         playsInline
       />
@@ -1906,7 +1930,13 @@ export default function EditorWorkspace() {
                     >
                       <button type="button" onClick={() => void addAsset(asset)} className="block w-full text-left" title={`Add ${asset.name}`}>
                         <div className="relative flex h-16 items-center justify-center overflow-hidden" style={{ background: asset.gradient || C.stage }}>
-                          {asset.thumbnail ? <img src={asset.thumbnail} alt="" className="h-full w-full object-cover" /> : <Icon className="h-6 w-6 text-white/80" />}
+                          {asset.template ? (
+                            <DesignPreview design={asset.template} className="absolute inset-0 h-full w-full" />
+                          ) : asset.thumbnail ? (
+                            <img src={asset.thumbnail} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <Icon className="h-6 w-6 text-white/80" />
+                          )}
                           <span className="absolute bottom-1 left-1 rounded px-1 text-[8px] font-bold text-white/80" style={{ background: '#0008' }}>{asset.label}</span>
                         </div>
                         <p className="truncate px-2 py-1.5 text-[10px]" style={{ color: C.text }}>{asset.name}</p>
@@ -1977,6 +2007,7 @@ export default function EditorWorkspace() {
                 design={previewDesign}
                 transparent={!!previewClip}
                 interactive
+                playMedia={!previewClip && playing}
                 selectedElementId={selectedElementId}
                 onElementClick={(id) => {
                   useEditor.getState().setSelectedElementId(id)

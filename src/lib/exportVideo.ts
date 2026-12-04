@@ -89,11 +89,18 @@ function clipExtension(src: string): string {
     if (dataMime.startsWith('video/')) return 'mp4'
   }
   const clean = lower.split('?')[0]
+  if (/\.webm$/.test(clean)) return 'webm'
+  if (/\.ogv$/.test(clean)) return 'ogv'
+  if (/\.mov$/.test(clean)) return 'mov'
+  if (/\.mp4$/.test(clean)) return 'mp4'
   if (/\.ogg$/.test(clean)) return 'ogg'
   if (/\.mp3$/.test(clean)) return 'mp3'
   if (/\.wav$/.test(clean)) return 'wav'
   if (/\.m4a$/.test(clean) || /\.aac$/.test(clean)) return 'm4a'
-  if (/\.(png|jpe?g|webp|gif)$/.test(clean)) return 'png'
+  if (/\.jpe?g$/.test(clean)) return 'jpg'
+  if (/\.webp$/.test(clean)) return 'webp'
+  if (/\.gif$/.test(clean)) return 'gif'
+  if (/\.(png|avif)$/.test(clean)) return 'png'
   return 'mp4'
 }
 

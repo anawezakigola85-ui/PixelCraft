@@ -3,7 +3,7 @@
  * project whose canvas, background and elements match the gallery preview.
  */
 
-import type { Project, ProjectElement, Template } from './types'
+import type { Clip, Project, ProjectElement, Template } from './types'
 import { newProject, saveProject, ASPECT_RATIOS } from './projects'
 import { useProjects } from '../store/projectsStore'
 import { useAuth } from '../store/authStore'
@@ -29,12 +29,37 @@ export async function applyTemplate(template: Template): Promise<Project> {
     hidden: false,
   })) as ProjectElement[]
 
+  // Put the template artwork on the real timeline too, so trimming, preview,
+  // save/reload and video export all see the same photo or clip.
+  const media = template.media
+  const clips: Clip[] = media
+    ? [{
+        id: v4(),
+        trackId: media.kind === 'video' ? 'track-video' : 'track-overlay',
+        start: 0,
+        duration: 6,
+        name: template.name,
+        src: media.src,
+        params: {
+          transition: 'fade',
+          fadeIn: 0.45,
+          fadeOut: 0.45,
+          muted: true,
+          poster: media.poster,
+          mediaTitle: media.title,
+          mediaCredit: `${media.creator} · ${media.license}`,
+        },
+      }]
+    : []
+
   const seeded: Project = {
     ...project,
     background: template.background || '#090A0F',
     canvasWidth: size.w,
     canvasHeight: size.h,
     elements,
+    clips,
+    media: template.media,
     updatedAt: Date.now(),
   }
 
@@ -49,9 +74,11 @@ export async function applyTemplate(template: Template): Promise<Project> {
     selectedProjectId: seeded.id,
     selectedElementId: undefined,
     elements,
-    clips: [],
+    clips,
   })
 
-  navigate(`/editor/${seeded.id}`)
+  // Open the applied template in Pro Studio, where the real media, layers and
+  // timeline actually live.
+  navigate('/workspace')
   return seeded
 }

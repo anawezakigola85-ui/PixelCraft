@@ -64,6 +64,20 @@ export interface Track {
   muted?: boolean
 }
 
+/** A real, licensed photo or video used as a template's artwork. */
+export interface TemplateMedia {
+  kind: 'image' | 'video'
+  /** Full-size media URL. */
+  src: string
+  /** Still frame shown before a video starts (and in gallery cards). */
+  poster?: string
+  title: string
+  creator: string
+  license: string
+  licenseUrl?: string
+  sourceUrl: string
+}
+
 export interface Project {
   id: string
   /** Local account that owns this project. Optional for legacy projects. */
@@ -90,6 +104,8 @@ export interface Project {
     saturation?: number
   }
   brand?: { colors: string[]; font: string }
+  /** Real photo/video artwork carried over from the template that created it. */
+  media?: TemplateMedia
 }
 
 export interface MediaItem {
@@ -163,6 +179,8 @@ export interface Template {
       | 'z'
     >
   >
+  /** Real, licensed artwork shown under the editable layers. */
+  media?: TemplateMedia
   /** Palette and original lines, kept for fast gallery previews and search. */
   layoutPreview?: { colors: string[]; shapeCount: number; textLines: string[] }
 }

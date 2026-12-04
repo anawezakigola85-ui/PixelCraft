@@ -4,8 +4,8 @@
  * so the gallery, dashboard and editor all show the same artwork.
  */
 
-import { useId } from 'react'
-import type { AspectRatio, ProjectElement } from '../../lib/types'
+import { useEffect, useId, useRef } from 'react'
+import type { AspectRatio, ProjectElement, TemplateMedia } from '../../lib/types'
 import { ASPECT_RATIOS } from '../../lib/projects'
 import { cn } from '../../lib/utils'
 
@@ -17,6 +17,7 @@ interface PreviewDesign {
   aspectRatio?: AspectRatio
   background?: string
   elements: PreviewElement[]
+  media?: TemplateMedia
   layoutPreview?: { colors?: string[] }
 }
 
@@ -40,6 +41,7 @@ export default function DesignPreview({
   interactive = false,
   selectedElementId,
   onElementClick,
+  playMedia = false,
 }: {
   design: PreviewDesign
   className?: string
@@ -48,6 +50,8 @@ export default function DesignPreview({
   interactive?: boolean
   selectedElementId?: string
   onElementClick?: (id: string) => void
+  /** Play a template video instead of showing its poster frame. */
+  playMedia?: boolean
 }) {
   const rawId = useId()
   const gradientId = `preview-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
@@ -56,6 +60,15 @@ export default function DesignPreview({
   const c1 = colors[0] || '#7C3AED'
   const c2 = colors[1] || '#00E5FF'
   const background = design.background || '#090A0F'
+  const media = design.media
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    if (playMedia) void video.play().catch(() => {})
+    else video.pause()
+  }, [playMedia, media?.src])
 
   const sorted = [...(design.elements || [])]
     .filter((el) => !el.hidden)
@@ -164,6 +177,30 @@ export default function DesignPreview({
           }}
         />
       )}
+      {media && (
+        <div className="absolute inset-0 overflow-hidden">
+          {media.kind === 'video' && playMedia ? (
+            <video
+              ref={videoRef}
+              src={media.src}
+              poster={media.poster}
+              className="h-full w-full object-cover"
+              muted
+              loop
+              playsInline
+              preload="auto"
+              autoPlay
+            />
+          ) : (
+            <img
+              src={media.kind === 'video' ? media.poster || media.src : media.src}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          )}
+        </div>
+      )}
       <svg
         className="absolute inset-0 h-full w-full"
         viewBox={`0 0 ${size.w} ${size.h}`}
@@ -177,8 +214,9 @@ export default function DesignPreview({
             <stop offset="100%" stopColor={c2} stopOpacity={transparent ? '0.04' : '0.08'} />
           </linearGradient>
         </defs>
-        {!transparent && <rect width={size.w} height={size.h} fill={background} />}
-        <rect width={size.w} height={size.h} fill={`url(#${gradientId})`} />
+        {!transparent && !media && <rect width={size.w} height={size.h} fill={background} />}
+        {!transparent && media && <rect width={size.w} height={size.h} fill="#05060A" opacity="0.42" />}
+        <rect width={size.w} height={size.h} fill={`url(#${gradientId})`} opacity={media ? 0.35 : 1} />
         {sorted.map(renderElement)}
       </svg>
     </div>
