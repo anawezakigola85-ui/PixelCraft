@@ -1580,6 +1580,18 @@ export default function EditorWorkspace() {
             label="Save as a copy"
             onClick={() => void useProjects.getState().duplicateProject().then(() => setStatus('Copy saved and opened'))}
           ><Copy className="h-3.5 w-3.5" /></IconButton>
+          <IconButton
+            label="Delete this project"
+            onClick={() => {
+              const current = useProjects.getState().current
+              if (!current) { setStatus('No project to delete'); return }
+              const ok = window.confirm(`Delete “${current.name}”?\n\nThis removes the project from this device and cannot be undone.`)
+              if (!ok) return
+              void useProjects.getState().deleteProjectById(current.id).then(() => {
+                navigate('/')
+              }).catch(() => setStatus('Could not delete the project. Please try again.'))
+            }}
+          ><Trash2 className="h-3.5 w-3.5" /></IconButton>
           <IconButton label="Split / Cut at playhead" onClick={splitSelected}><Scissors className="h-3.5 w-3.5" /></IconButton>
         </div>
 

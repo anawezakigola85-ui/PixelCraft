@@ -45,6 +45,8 @@ export interface ProjectsStore {
   renameProjectById: (id: string, name: string) => Promise<void>
   duplicateProject: () => Promise<void>
   deleteProject: () => Promise<void>
+  /** Delete any project by id, even when it is not the open project. */
+  deleteProjectById: (id: string) => Promise<void>
   exportProject: () => void
   saveCurrent: () => Promise<void>
   updateCurrent: (patch: Partial<Project>) => void
@@ -104,8 +106,14 @@ export const useProjects = create<ProjectsStore>()((set, get) => ({
   deleteProject: async () => {
     const current = get().current
     if (!current) return
-    await delProject(current.id)
-    set((s) => ({ projects: s.projects.filter((p) => p.id !== current.id), current: null }))
+    await get().deleteProjectById(current.id)
+  },
+  deleteProjectById: async (id) => {
+    await delProject(id)
+    set((s) => ({
+      projects: s.projects.filter((p) => p.id !== id),
+      current: s.current?.id === id ? null : s.current,
+    }))
   },
   exportProject: () => {
     const current = get().current

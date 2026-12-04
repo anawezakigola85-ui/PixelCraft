@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import type { Project } from '../lib/types'
 import DesignPreview from '../components/ui/DesignPreview'
 
@@ -13,10 +13,12 @@ export function ProjectCard({
   project,
   onOpen,
   onRename,
+  onDelete,
 }: {
   project: Project
   onOpen: () => void
   onRename: () => void
+  onDelete: () => void
 }) {
   const time = new Date(project.updatedAt).toLocaleString()
 
@@ -48,19 +50,33 @@ export function ProjectCard({
         <h3 className="font-medium text-sm truncate" title={project.name}>
           {project.name}
         </h3>
-        {/* Dedicated rename button: no navigation first, no double-click race. */}
-        <button
-          type="button"
-          aria-label={`Rename ${project.name}`}
-          title="Rename project"
-          className="h-7 w-7 shrink-0 rounded-lg text-[var(--color-text-muted)] hover:bg-white/10 hover:text-[var(--color-text)]"
-          onClick={(e) => {
-            e.stopPropagation()
-            onRename()
-          }}
-        >
-          <Pencil className="h-3.5 w-3.5" />
-        </button>
+        {/* Dedicated rename/delete buttons: no navigation first, no double-click race. */}
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            aria-label={`Rename ${project.name}`}
+            title="Rename project"
+            className="h-7 w-7 rounded-lg text-[var(--color-text-muted)] hover:bg-white/10 hover:text-[var(--color-text)]"
+            onClick={(e) => {
+              e.stopPropagation()
+              onRename()
+            }}
+          >
+            <Pencil className="mx-auto h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={`Delete ${project.name}`}
+            title="Delete project"
+            className="h-7 w-7 rounded-lg text-[var(--color-text-muted)] hover:bg-red-500/15 hover:text-red-400"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete()
+            }}
+          >
+            <Trash2 className="mx-auto h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
       <div className="px-3 pb-3 text-xs text-[var(--color-text-muted)]">{time}</div>
     </div>

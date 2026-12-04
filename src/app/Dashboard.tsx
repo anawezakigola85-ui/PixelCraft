@@ -48,7 +48,7 @@ const AI_CARDS: Array<{
 ]
 
 export default function Dashboard() {
-  const { projects, createProject, renameProjectById, loadProjects } = useProjects()
+  const { projects, createProject, renameProjectById, deleteProjectById, loadProjects } = useProjects()
   const { searchQuery, setSearchQuery } = useUI()
   const { session } = useAuth()
   const [creating, setCreating] = useState(false)
@@ -106,6 +106,15 @@ export default function Dashboard() {
         window.alert('Could not rename the project. Please try again.')
       })
     }
+  }
+  const handleDelete = (project: Project) => {
+    const ok = window.confirm(
+      `Delete “${project.name}”?\n\nThis removes the project from this device and cannot be undone.`,
+    )
+    if (!ok) return
+    void deleteProjectById(project.id).catch(() => {
+      window.alert('Could not delete the project. Please try again.')
+    })
   }
 
   return (
@@ -299,6 +308,7 @@ export default function Dashboard() {
                 project={p}
                 onOpen={() => handleOpen(p.id)}
                 onRename={() => handleRename(p)}
+                onDelete={() => handleDelete(p)}
               />
             ))}
           </div>
@@ -315,6 +325,7 @@ export default function Dashboard() {
                   project={p}
                   onOpen={() => handleOpen(p.id)}
                   onRename={() => handleRename(p)}
+                  onDelete={() => handleDelete(p)}
                 />
               ))}
             </div>
