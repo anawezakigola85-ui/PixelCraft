@@ -51,7 +51,6 @@ export default function Dashboard() {
   const { projects, createProject, renameProjectById, loadProjects } = useProjects()
   const { searchQuery, setSearchQuery } = useUI()
   const { session } = useAuth()
-  const greetingName = session?.name || session?.email || ''
   const [creating, setCreating] = useState(false)
   const [mediaCount, setMediaCount] = useState(0)
 
@@ -143,57 +142,54 @@ export default function Dashboard() {
               className="w-full"
             />
           </div>
-          {greetingName && (
-            <span className="hidden max-w-32 truncate rounded-full bg-white/5 px-3 py-1.5 text-xs text-[var(--color-text-muted)] lg:inline">
-              {greetingName}
-            </span>
-          )}
         </div>
       </header>
 
       <main className="relative z-10 mx-auto max-w-7xl px-8 py-8 space-y-12">
         {/* Hero banner */}
-        <section className="hero-glow relative overflow-hidden rounded-3xl glass-strong p-8 lg:p-12 animate-slide-up">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[var(--color-accent-2)]/20 blur-3xl" />
-          <div className="pointer-events-none absolute bottom-0 right-32 h-40 w-40 rounded-full bg-[var(--color-accent-1)]/20 blur-3xl" />
-          <div className="relative z-10 max-w-2xl space-y-4">
-            <span className="glass inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs text-[var(--color-accent-2)]">
+        <section className="ocean-gradient relative overflow-hidden rounded-3xl p-8 lg:p-12 animate-slide-up shadow-[0_24px_70px_-24px_rgba(0,119,182,0.75)]">
+          <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/15 blur-3xl" />
+          <div className="pointer-events-none absolute bottom-0 right-32 h-40 w-40 rounded-full bg-cyan-200/25 blur-3xl" />
+          <div className="relative z-10 max-w-2xl space-y-4 text-white">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs text-cyan-50 backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" />
               AI-powered creative suite
             </span>
             <h1 className="font-display text-5xl font-bold tracking-tight lg:text-6xl">
-              Create with <span className="text-[var(--color-accent-2)]">AI</span>
+              Create <span className="text-cyan-200">project</span>
             </h1>
-            <p className="text-lg text-[var(--color-text-muted)]">
+            <p className="text-lg text-cyan-50/85">
               Turn ideas into motion and imagery in the easiest way — design, edit and animate in one place.
             </p>
-            {greetingName && (
-              <div className="glass inline-flex items-center gap-2 rounded-lg px-3 py-1 text-xs text-[var(--color-text-muted)]">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-success)]" />
-                Signed in as {greetingName}
-              </div>
-            )}
             <div className="flex flex-wrap gap-3 pt-2">
               <Button
                 onClick={() => void handleQuickCreate()}
                 disabled={creating}
-                className="brand-gradient text-black h-11 px-6"
+                className="h-11 px-6 bg-white text-[#023e8a] font-semibold hover:bg-cyan-50"
               >
                 <Plus className="h-4 w-4" />
                 {creating ? 'Opening Studio…' : 'Create project'}
               </Button>
-              <Button variant="outline" onClick={() => navigate('/ai')}>
+              <Button
+                variant="outline"
+                onClick={() => navigate('/ai')}
+                className="border-white/45 text-white hover:bg-white/10 hover:text-white"
+              >
                 <Sparkles className="h-4 w-4" />
                 Ask AI
               </Button>
-              <Button variant="outline" onClick={() => navigate('/tools')}>
+              <Button
+                variant="outline"
+                onClick={() => navigate('/tools')}
+                className="border-white/45 text-white hover:bg-white/10 hover:text-white"
+              >
                 <Wand2 className="h-4 w-4" />
                 More tools
               </Button>
             </div>
-            <div className="flex flex-wrap gap-3 pt-2 text-xs text-[var(--color-text-muted)]">
-              <span className="glass rounded px-2 py-1">{mediaCount} media items stored</span>
-              <span className="glass rounded px-2 py-1">{projects.length} projects</span>
+            <div className="flex flex-wrap gap-3 pt-2 text-xs text-cyan-50/90">
+              <span className="rounded bg-white/15 px-2 py-1">{mediaCount} media items stored</span>
+              <span className="rounded bg-white/15 px-2 py-1">{projects.length} projects</span>
             </div>
           </div>
         </section>

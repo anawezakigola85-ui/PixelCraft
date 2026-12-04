@@ -97,6 +97,10 @@ body {
 .brand-gradient-3 {
   background: linear-gradient(135deg, #a371f7, #ec4899, #f472b6);
 }
+/* Sea-blue hero panel */
+.ocean-gradient {
+  background: linear-gradient(135deg, #023e8a 0%, #0077b6 48%, #00b4d8 100%);
+}
 
 /* ─── Text like Canva ─── */
 h1, h2, h3, h4 { font-family: var(--font-display); }
