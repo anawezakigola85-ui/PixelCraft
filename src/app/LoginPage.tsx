@@ -23,12 +23,14 @@ const PROVIDER_BADGE: Record<OAuthProvider, { letter: string; className: string 
 }
 
 export default function LoginPage() {
-  const { login, signup, error, pending, lockout, clearError, clearLockout } = useAuth()
+  const { login, signup, resetPassword, error, pending, lockout, clearError, clearLockout } = useAuth()
   const { loadProjects } = useProjects()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [signupMode, setSignupMode] = useState(false)
+  const [resetMode, setResetMode] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [localError, setLocalError] = useState('')
@@ -82,7 +84,27 @@ export default function LoginPage() {
     clearError()
     clearLockout()
     setLocalError('')
+    setResetMode(false)
+    setConfirmPassword('')
     setSignupMode((mode) => !mode)
+  }
+
+  const startReset = () => {
+    clearError()
+    clearLockout()
+    setLocalError('')
+    setSignupMode(false)
+    setResetMode(true)
+    setPassword('')
+    setConfirmPassword('')
+  }
+
+  const cancelReset = () => {
+    clearError()
+    setLocalError('')
+    setResetMode(false)
+    setPassword('')
+    setConfirmPassword('')
   }
 
   const submit = async (event: FormEvent) => {
@@ -93,20 +115,26 @@ export default function LoginPage() {
       return
     }
     if (!password) {
-      setLocalError('Enter your password.')
+      setLocalError(resetMode ? 'Enter a new password.' : 'Enter your password.')
       return
     }
-    if (signupMode && password.length < 8) {
+    if ((signupMode || resetMode) && password.length < 8) {
       setLocalError('New password must be at least 8 characters.')
+      return
+    }
+    if (resetMode && password !== confirmPassword) {
+      setLocalError('The two passwords do not match.')
       return
     }
     if (signupMode && !name.trim()) {
       setLocalError('Enter your name to create an account.')
       return
     }
-    const ok = signupMode
-      ? await signup(email, name, password, rememberMe)
-      : await login(email, password, rememberMe)
+    const ok = resetMode
+      ? await resetPassword(email, password, rememberMe)
+      : signupMode
+        ? await signup(email, name, password, rememberMe)
+        : await login(email, password, rememberMe)
     if (ok) {
       refreshAccounts()
       void loadProjects()
@@ -128,7 +156,7 @@ export default function LoginPage() {
           <div>
             <h1 className="font-display text-2xl font-bold leading-tight">Pixelcraft</h1>
             <p className="text-xs text-[var(--color-text-muted)]">
-              {signupMode ? 'Create your creative account' : 'Welcome back — sign in to continue'}
+              {resetMode ? 'Reset your local password' : signupMode ? 'Create your creative account' : 'Welcome back — sign in to continue'}
             </p>
           </div>
         </div>
@@ -205,16 +233,16 @@ export default function LoginPage() {
 
           <div>
             <label htmlFor="password" className="text-xs text-[var(--color-text-muted)] mb-1.5 block">
-              Password
+              {resetMode ? 'New password' : 'Password'}
             </label>
             <div className="relative">
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
-                placeholder={signupMode ? 'At least 8 characters' : 'Your password'}
+                placeholder={signupMode || resetMode ? 'At least 8 characters' : 'Your password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete={signupMode ? 'new-password' : 'current-password'}
+                autoComplete={signupMode || resetMode ? 'new-password' : 'current-password'}
                 className="pr-8"
               />
               <button
@@ -226,7 +254,40 @@ export default function LoginPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {!signupMode && !resetMode && (
+              <button
+                type="button"
+                onClick={startReset}
+                className="mt-1.5 text-[11px] text-[var(--color-accent-2)] hover:underline"
+              >
+                Forgot password?
+              </button>
+            )}
           </div>
+
+          {resetMode && (
+            <>
+              <div>
+                <label htmlFor="confirm-password" className="text-xs text-[var(--color-text-muted)] mb-1.5 block">
+                  Confirm new password
+                </label>
+                <Input
+                  id="confirm-password"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Repeat the new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </div>
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-panel)]/60 px-3 py-2 text-[11px] text-[var(--color-text-muted)]">
+                Accounts live only on this device, so there is no reset email. Enter the email of a local
+                account and choose a new password — you will be signed in right away. Anyone with access to
+                this browser profile can reset a local account, so keep this device secure. Google, Apple and
+                Microsoft accounts must sign in with their provider.
+              </div>
+            </>
+          )}
 
           <label className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] cursor-pointer select-none">
             <input
@@ -249,7 +310,7 @@ export default function LoginPage() {
             className="w-full h-11 brand-gradient text-black font-semibold"
             disabled={pending || lockout?.locked}
           >
-            {pending ? 'Please wait…' : signupMode ? 'Create Account' : 'Sign In'}
+            {pending ? 'Please wait…' : resetMode ? 'Reset password & sign in' : signupMode ? 'Create Account' : 'Sign In'}
           </Button>
 
           <div className="space-y-2 pt-1">
@@ -287,8 +348,12 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <button type="button" className="block w-full text-center text-xs text-[var(--color-text-muted)] hover:text-[var(--color-accent-2)]" onClick={switchMode}>
-            {signupMode ? 'Already have an account? Sign in instead' : 'No account? Create one'}
+          <button type="button" className="block w-full text-center text-xs text-[var(--color-text-muted)] hover:text-[var(--color-accent-2)]" onClick={resetMode ? cancelReset : switchMode}>
+            {resetMode
+              ? 'Back to sign in'
+              : signupMode
+                ? 'Already have an account? Sign in instead'
+                : 'No account? Create one'}
           </button>
         </div>
 

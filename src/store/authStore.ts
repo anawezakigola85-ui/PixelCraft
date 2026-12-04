@@ -9,6 +9,7 @@ import {
   isLockedOut,
   updateUserProfile,
   updateUserPassword,
+  resetLocalPassword,
   signInWithOAuth,
   resetLegacyLockouts,
   type AuthSession,
@@ -27,6 +28,7 @@ export interface AuthStore {
   loadSession: () => Promise<void>
   login: (email: string, password: string, rememberMe?: boolean) => Promise<boolean>
   signup: (email: string, name: string, password: string, rememberMe?: boolean) => Promise<boolean>
+  resetPassword: (email: string, password: string, rememberMe?: boolean) => Promise<boolean>
   oauthSignIn: (identity: OAuthIdentityInput) => Promise<boolean>
   logout: () => void
   updateProfile: (opts: { name?: string; email?: string }) => Promise<boolean>
@@ -88,6 +90,26 @@ export const useAuth = create<AuthStore>()((set, get) => ({
       return true
     } catch (error) {
       set({ error: (error as Error).message || 'Account creation failed. Please try again.' })
+      return false
+    } finally {
+      set({ pending: false })
+    }
+  },
+
+  async resetPassword(email, password, rememberMe = false) {
+    if (get().pending) return false
+    set({ pending: true, error: '' })
+    try {
+      const result = await resetLocalPassword({ email, password, rememberMe })
+      if (!result.ok) {
+        set({ error: result.error })
+        return false
+      }
+      set({ session: result.session, error: '', lockout: null })
+      navigate('/')
+      return true
+    } catch (error) {
+      set({ error: (error as Error).message || 'Password reset failed. Please try again.' })
       return false
     } finally {
       set({ pending: false })

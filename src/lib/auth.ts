@@ -470,6 +470,46 @@ export async function loginUser(opts: {
 }
 
 /**
+ * Reset a local password from the login page.
+ *
+ * PixelCraft accounts live in this browser's IndexedDB, so there is no email
+ * server to send a reset link to. The device itself is the trust boundary:
+ * this rotates the salt + PBKDF2 hash for an existing local account, clears
+ * any lockout, and signs the user straight in. OAuth-only accounts must use
+ * their provider instead.
+ */
+export async function resetLocalPassword(opts: {
+  email: string
+  password: string
+  rememberMe?: boolean
+}): Promise<{ ok: true; session: AuthSession } | { ok: false; error: string }> {
+  const email = opts.email.trim().toLowerCase()
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Enter a valid email address.' }
+  }
+  if (opts.password.length < 8) {
+    return { ok: false, error: 'New password must be at least 8 characters.' }
+  }
+  const user = await getUserByEmail(email)
+  if (!user) {
+    return { ok: false, error: 'No local account found with this email on this device.' }
+  }
+  if (user.provider && user.provider !== 'local') {
+    const label = user.provider.charAt(0).toUpperCase() + user.provider.slice(1)
+    return { ok: false, error: `This account uses ${label} sign-in. Use that provider instead of a local password.` }
+  }
+  const salt = randSalt()
+  user.salt = salt
+  user.passwordHash = await hashPassword(opts.password, salt)
+  user.hashVersion = 2
+  await db.put('users', user)
+  clearLockout(email)
+  const session = makeSession(user, !!opts.rememberMe)
+  await setSession(session, session.rememberMe)
+  return { ok: true, session }
+}
+
+/**
  * Find or create the local account linked to a verified OAuth identity.
  * Provider emails are verified server-side before this is called.
  */
