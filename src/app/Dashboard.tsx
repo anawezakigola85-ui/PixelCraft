@@ -14,7 +14,7 @@ import { useUI } from '../store/ui'
 import { useAuth } from '../store/authStore'
 import { ProjectCard } from './ProjectCard'
 import DesignPreview from '../components/ui/DesignPreview'
-import { TEMPLATES } from '../data/templates'
+import { useTemplates } from '../store/catalogStore'
 import { applyTemplate } from '../lib/templates'
 import { getAllMedia, nextProjectName } from '../lib/projects'
 import type { Project } from '../lib/types'
@@ -51,6 +51,7 @@ export default function Dashboard() {
   const { projects, createProject, renameProjectById, deleteProjectById, loadProjects } = useProjects()
   const { searchQuery, setSearchQuery } = useUI()
   const { session } = useAuth()
+  const templates = useTemplates()
   const [creating, setCreating] = useState(false)
   const [mediaCount, setMediaCount] = useState(0)
 
@@ -71,14 +72,14 @@ export default function Dashboard() {
   }, [projects, query])
 
   const filteredTemplates = useMemo(() => {
-    if (!query) return TEMPLATES.slice(0, 3)
-    return TEMPLATES.filter((tp) =>
+    if (!query) return templates.slice(0, 3)
+    return templates.filter((tp) =>
       [tp.name, tp.description, tp.category, tp.style, tp.aspectRatio,
         ...(tp.layoutPreview?.textLines || []),
         ...tp.elements.map((e) => e.text || '')]
         .some((value) => value.toLowerCase().includes(query)),
     )
-  }, [query])
+  }, [query, templates])
 
   const recent = useMemo(() => [...filtered].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4), [filtered])
   const saved = useMemo(() => [...filtered].sort((a, b) => a.updatedAt - b.updatedAt).slice(4, 16), [filtered])
@@ -261,7 +262,7 @@ export default function Dashboard() {
               </p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => navigate('/templates')}>
-              View all {TEMPLATES.length} →
+              View all {templates.length} →
             </Button>
           </div>
           {filteredTemplates.length === 0 ? (

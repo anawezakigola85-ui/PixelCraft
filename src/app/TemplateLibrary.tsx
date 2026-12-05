@@ -3,7 +3,7 @@ import { Search, Filter, Star, LayoutGrid, Sparkles } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import DesignPreview from '../components/ui/DesignPreview'
-import { TEMPLATES } from '../data/templates'
+import { useTemplates } from '../store/catalogStore'
 import { applyTemplate } from '../lib/templates'
 import { useLocation } from './Router'
 import { useUI } from '../store/ui'
@@ -27,7 +27,8 @@ export default function TemplateLibrary() {
     return CATEGORIES.includes(fromUrl) ? fromUrl : 'All'
   })
   const [showAllCategories, setShowAllCategories] = useState(false)
-  const [featured] = useState(() => TEMPLATES.slice(0, 4))
+  const templates = useTemplates()
+  const featured = useMemo(() => templates.slice(0, 4), [templates])
   const langVal = useSettings((s) => s.language) as Language
   const { setSearchQuery } = useUI()
 
@@ -39,7 +40,7 @@ export default function TemplateLibrary() {
 
   const filtered = useMemo(
     () =>
-      TEMPLATES.filter((tp) => {
+      templates.filter((tp) => {
         const catOk = category === 'All' || tp.category.toLowerCase() === category.toLowerCase()
         // Accept the common misspelling "cupcut" as well as "capcut".
         const s = search.trim().toLowerCase().replace(/cup[\s-]?cut/g, 'capcut')
@@ -50,7 +51,7 @@ export default function TemplateLibrary() {
           tp.elements.some((el) => (el.text || '').toLowerCase().includes(s))
         return catOk && (s ? nameOk : true)
       }),
-    [search, category],
+    [search, category, templates],
   )
 
   const visibleCategories = showAllCategories ? CATEGORIES : CATEGORIES.slice(0, 8)

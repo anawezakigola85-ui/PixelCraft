@@ -1,0 +1,167 @@
+{
+  "version": "2026.12.05.1",
+  "updatedAt": "2026-12-05T03:00:00.000Z",
+  "templates": [
+    {
+      "id": "remote-morning-reset",
+      "name": "Morning Reset",
+      "description": "Soft coffee ritual · 9:16 design",
+      "category": "Reels",
+      "style": "Soft Aesthetic",
+      "aspectRatio": "9:16",
+      "background": "#0B0907",
+      "colors": ["#f0b27a", "#fde68a", "#d97706"],
+      "text": ["A slower morning", "coffee, light", "and no rush"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Coffee%2C_Chemex%2C_and_book_%28Unsplash%29.jpg/960px-Coffee%2C_Chemex%2C_and_book_%28Unsplash%29.jpg",
+        "title": "Coffee, Chemex and a book",
+        "creator": "Andrei Bocan",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coffee,_Chemex,_and_book_(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-weekend-escape",
+      "name": "Weekend Escape",
+      "description": "Warm coastal travel · 9:16 design",
+      "category": "TikTok",
+      "style": "Bold + Travel",
+      "aspectRatio": "9:16",
+      "background": "#061A1C",
+      "colors": ["#22d3ee", "#fde68a", "#ffffff"],
+      "text": ["Weekend escape", "Tulum", "save this place"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Tropical_Tulum_coast_%28Unsplash%29.jpg/960px-Tropical_Tulum_coast_%28Unsplash%29.jpg",
+        "title": "Tropical Tulum coast",
+        "creator": "Nirzar Pangarkar",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tropical_Tulum_coast_(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-city-after-dark",
+      "name": "City After Dark",
+      "description": "Night city energy · 9:16 design",
+      "category": "CapCut",
+      "style": "Cinematic Night",
+      "aspectRatio": "9:16",
+      "background": "#070812",
+      "colors": ["#7C3AED", "#00E5FF", "#f472b6"],
+      "text": ["CITY", "AFTER DARK", "where to next?"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/City_night_lights._%28Unsplash%29.jpg/960px-City_night_lights._%28Unsplash%29.jpg",
+        "title": "City night lights",
+        "creator": "Arkady Lifshits",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:City_night_lights._(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-focus-session",
+      "name": "Focus Session",
+      "description": "Clean desk productivity · 16:9 design",
+      "category": "YouTube",
+      "style": "Clean + Typography",
+      "aspectRatio": "16:9",
+      "background": "#0B0C10",
+      "colors": ["#00E5FF", "#a371f7", "#ffffff"],
+      "text": ["FOCUS SESSION", "deep work · 50 minutes", "no distractions"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Desk_Setup_%28Unsplash%29.jpg/960px-Desk_Setup_%28Unsplash%29.jpg",
+        "title": "Desk setup",
+        "creator": "Luke Chesser",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Desk_Setup_(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-mountain-story",
+      "name": "Mountain Story",
+      "description": "Wide cinematic landscape · 16:9 design",
+      "category": "Cinematic",
+      "style": "Cinematic",
+      "aspectRatio": "16:9",
+      "background": "#080D0A",
+      "colors": ["#4ade80", "#e2e8f0", "#0ea5e9"],
+      "text": ["INTO THE WILD", "chase the quiet", "stay for the view"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Alone_in_the_unspoilt_wilderness_%28Unsplash%29.jpg/960px-Alone_in_the_unspoilt_wilderness_%28Unsplash%29.jpg",
+        "title": "Alone in the unspoilt wilderness",
+        "creator": "David Marcu",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alone_in_the_unspoilt_wilderness_(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-fresh-plate",
+      "name": "Fresh Plate",
+      "description": "Healthy food square post · 1:1 design",
+      "category": "Canva",
+      "style": "Fresh + Editorial",
+      "aspectRatio": "1:1",
+      "background": "#0A120A",
+      "colors": ["#84cc16", "#fef3c7", "#22c55e"],
+      "text": ["FRESH PLATE", "lentil salad", "simple & good"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Healthy_Lentil_Salad_%28Unsplash%29.jpg/960px-Healthy_Lentil_Salad_%28Unsplash%29.jpg",
+        "title": "Healthy lentil salad",
+        "creator": "James Sutton",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Healthy_Lentil_Salad_(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-sunset-drive",
+      "name": "Sunset Drive",
+      "description": "Golden-hour mood · 9:16 design",
+      "category": "Instagram",
+      "style": "Golden Hour",
+      "aspectRatio": "9:16",
+      "background": "#1A0F08",
+      "colors": ["#fb923c", "#fde68a", "#f43f5e"],
+      "text": ["SUNSET DRIVE", "windows down", "volume up"],
+      "media": {
+        "kind": "image",
+        "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/IPhone_beach_sunset._%28Unsplash%29.jpg/960px-IPhone_beach_sunset._%28Unsplash%29.jpg",
+        "title": "Beach sunset",
+        "creator": "Jonathan Pendleton",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:IPhone_beach_sunset._(Unsplash).jpg"
+      }
+    },
+    {
+      "id": "remote-coffee-process",
+      "name": "Coffee Process",
+      "description": "Real video template · 9:16 design",
+      "category": "CapCut",
+      "style": "Process + ASMR",
+      "aspectRatio": "9:16",
+      "background": "#100C08",
+      "colors": ["#f59e0b", "#fef3c7", "#7C3AED"],
+      "text": ["COFFEE", "the slow way", "sound on"],
+      "media": {
+        "kind": "video",
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3c/Moccamaster_coffee_maker.webm/Moccamaster_coffee_maker.webm.240p.vp9.webm",
+        "poster": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Moccamaster_coffee_maker.webm/960px-Moccamaster_coffee_maker.webm.jpg",
+        "title": "Moccamaster coffee maker",
+        "creator": "Erik Palsson",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Moccamaster_coffee_maker.webm"
+      }
+    }
+  ]
+}

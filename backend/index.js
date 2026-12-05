@@ -8,7 +8,7 @@
 
 import http from 'node:http'
 import crypto from 'node:crypto'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
@@ -549,6 +549,227 @@ async function handleTranscribe(req) {
 }
 
 // ---------------------------------------------------------------------------
+// Remote template catalogue
+//
+// Templates ship in backend/catalog/templates.json. Updating that file and
+// redeploying the backend gives every running app new templates without a
+// frontend build. The browser still keeps a cached copy for offline use.
+// ---------------------------------------------------------------------------
+
+const BACKEND_DIR = path.dirname(fileURLToPath(import.meta.url))
+const CATALOG_FILE = path.join(BACKEND_DIR, 'catalog', 'templates.json')
+let catalogCache = { mtimeMs: -1, data: null }
+
+function getCatalog() {
+  try {
+    const stat = statSync(CATALOG_FILE)
+    if (catalogCache.data && catalogCache.mtimeMs === stat.mtimeMs) return catalogCache.data
+    const parsed = JSON.parse(readFileSync(CATALOG_FILE, 'utf8'))
+    const templates = Array.isArray(parsed.templates) ? parsed.templates : []
+    const data = {
+      version: String(parsed.version || '0'),
+      updatedAt: parsed.updatedAt || new Date(stat.mtimeMs).toISOString(),
+      templates,
+    }
+    catalogCache = { mtimeMs: stat.mtimeMs, data }
+    return data
+  } catch {
+    return { version: '0', updatedAt: null, templates: [] }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Stock media search (Pexels / Pixabay)
+//
+// Keys stay in the backend environment. The browser only ever receives
+// normalized results with the creator, licence and source page attached.
+// ---------------------------------------------------------------------------
+
+const PEXELS_LICENSE = 'Pexels License'
+const PEXELS_LICENSE_URL = 'https://www.pexels.com/license/'
+const PIXABAY_LICENSE = 'Pixabay Content License'
+const PIXABAY_LICENSE_URL = 'https://pixabay.com/service/license-summary/'
+
+function cleanText(value, fallback = 'Stock media') {
+  const text = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return (text || fallback).slice(0, 140)
+}
+
+function pexelsPhoto(photo, query) {
+  const src = photo?.src?.large2x || photo?.src?.large || photo?.src?.original || photo?.src?.medium
+  if (!src) return null
+  return {
+    id: String(photo.id || ''),
+    provider: 'pexels',
+    kind: 'image',
+    title: cleanText(photo.alt, query),
+    src,
+    poster: photo.src?.medium || photo.src?.small,
+    width: photo.width || 0,
+    height: photo.height || 0,
+    creator: cleanText(photo.photographer, 'Pexels creator'),
+    license: PEXELS_LICENSE,
+    licenseUrl: PEXELS_LICENSE_URL,
+    sourceUrl: photo.url || 'https://www.pexels.com/',
+  }
+}
+
+function pexelsVideo(video, query) {
+  const files = (video?.video_files || []).filter((file) => file && file.link)
+  if (!files.length) return null
+  const sorted = [...files].sort((a, b) => (b.width || 0) - (a.width || 0))
+  const best = sorted.find((file) => (file.width || 0) > 0 && (file.width || 0) <= 1920) || sorted[0]
+  return {
+    id: String(video.id || ''),
+    provider: 'pexels',
+    kind: 'video',
+    title: cleanText(video.alt, query),
+    src: best.link,
+    poster: video.image || '',
+    width: best.width || video.width || 0,
+    height: best.height || video.height || 0,
+    duration: Number(video.duration) || 0,
+    creator: cleanText(video.user?.name, 'Pexels creator'),
+    license: PEXELS_LICENSE,
+    licenseUrl: PEXELS_LICENSE_URL,
+    sourceUrl: video.url || 'https://www.pexels.com/',
+  }
+}
+
+function pixabayPhoto(photo, query) {
+  const src = photo?.largeImageURL || photo?.webformatURL
+  if (!src) return null
+  return {
+    id: String(photo.id || ''),
+    provider: 'pixabay',
+    kind: 'image',
+    title: cleanText(photo.tags, query),
+    src,
+    poster: photo.webformatURL || photo.previewURL,
+    width: photo.imageWidth || 0,
+    height: photo.imageHeight || 0,
+    creator: cleanText(photo.user, 'Pixabay creator'),
+    license: PIXABAY_LICENSE,
+    licenseUrl: PIXABAY_LICENSE_URL,
+    sourceUrl: photo.pageURL || 'https://pixabay.com/',
+  }
+}
+
+function pixabayVideo(video, query) {
+  const best = video?.videos?.large || video?.videos?.medium || video?.videos?.small || video?.videos?.tiny
+  if (!best?.url) return null
+  return {
+    id: String(video.id || ''),
+    provider: 'pixabay',
+    kind: 'video',
+    title: cleanText(video.tags, query),
+    src: best.url,
+    poster: '',
+    width: best.width || 0,
+    height: best.height || 0,
+    duration: Number(video.duration) || 0,
+    creator: cleanText(video.user, 'Pixabay creator'),
+    license: PIXABAY_LICENSE,
+    licenseUrl: PIXABAY_LICENSE_URL,
+    sourceUrl: video.pageURL || 'https://pixabay.com/',
+  }
+}
+
+async function handleStockSearch(url, res) {
+  const provider = String(url.searchParams.get('provider') || 'pexels').toLowerCase()
+  const type = String(url.searchParams.get('type') || 'photo').toLowerCase() === 'video' ? 'video' : 'photo'
+  const query = String(url.searchParams.get('q') || '').trim().slice(0, 80)
+  const page = Math.max(1, Math.min(50, Number(url.searchParams.get('page')) || 1))
+  const perPage = 24
+
+  if (!query) return json(res, 400, { error: 'Type a search word, for example “coffee” or “Nairobi”.' })
+  if (provider !== 'pexels' && provider !== 'pixabay') {
+    return json(res, 400, { error: 'Unknown stock media provider.' })
+  }
+
+  try {
+    if (provider === 'pexels') {
+      const key = process.env.PEXELS_API_KEY
+      if (!key) {
+        return json(res, 503, {
+          error: 'Pexels is not configured. Add PEXELS_API_KEY to the Render Environment, then redeploy the backend.',
+        })
+      }
+      const endpoint = type === 'video'
+        ? 'https://api.pexels.com/videos/search'
+        : 'https://api.pexels.com/v1/search'
+      const params = new URLSearchParams({
+        query,
+        per_page: String(perPage),
+        page: String(page),
+      })
+      const response = await fetch(`${endpoint}?${params.toString()}`, {
+        headers: { Authorization: key },
+        signal: AbortSignal.timeout(15_000),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        return json(res, response.status === 429 ? 429 : 502, {
+          error: data.error || data.message || `Pexels search failed (${response.status}).`,
+        })
+      }
+      const items = (Array.isArray(data[type === 'video' ? 'videos' : 'photos'])
+        ? data[type === 'video' ? 'videos' : 'photos']
+        : []
+      ).map((item) => (type === 'video' ? pexelsVideo(item, query) : pexelsPhoto(item, query))).filter(Boolean)
+      return json(res, 200, {
+        provider,
+        type,
+        page,
+        hasMore: Boolean(data.next_page),
+        items,
+      })
+    }
+
+    const key = process.env.PIXABAY_API_KEY
+    if (!key) {
+      return json(res, 503, {
+        error: 'Pixabay is not configured. Add PIXABAY_API_KEY to the Render Environment, then redeploy the backend.',
+      })
+    }
+    const endpoint = type === 'video'
+      ? 'https://pixabay.com/api/videos/'
+      : 'https://pixabay.com/api/'
+    const params = new URLSearchParams({
+      key,
+      q: query,
+      page: String(page),
+      per_page: String(perPage),
+      safesearch: 'true',
+    })
+    if (type === 'photo') params.set('image_type', 'photo')
+    const response = await fetch(`${endpoint}?${params.toString()}`, {
+      signal: AbortSignal.timeout(15_000),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      return json(res, response.status === 429 ? 429 : 502, {
+        error: data.error || `Pixabay search failed (${response.status}).`,
+      })
+    }
+    const hits = Array.isArray(data.hits) ? data.hits : []
+    const items = hits.map((item) => (type === 'video' ? pixabayVideo(item, query) : pixabayPhoto(item, query))).filter(Boolean)
+    return json(res, 200, {
+      provider,
+      type,
+      page,
+      hasMore: page * perPage < (Number(data.totalHits) || 0),
+      items,
+    })
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError'
+    return json(res, timedOut ? 504 : 502, {
+      error: timedOut ? 'The stock media provider took too long to answer. Try again.' : 'Could not reach the stock media provider.',
+    })
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
 
@@ -565,6 +786,24 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/auth/config' && req.method === 'GET') {
       return json(res, 200, publicOAuthConfig())
+    }
+
+    if (url.pathname === '/api/catalog' && req.method === 'GET') {
+      return json(res, 200, getCatalog())
+    }
+
+    if (url.pathname === '/api/catalog/version' && req.method === 'GET') {
+      const catalog = getCatalog()
+      return json(res, 200, {
+        version: catalog.version,
+        updatedAt: catalog.updatedAt,
+        templateCount: catalog.templates.length,
+      })
+    }
+
+    if (url.pathname === '/api/media/search' && req.method === 'GET') {
+      if (!(await requireAuthHeader(req, res))) return
+      return await handleStockSearch(url, res)
     }
 
     if (url.pathname === '/api/auth/exchange' && req.method === 'POST') {

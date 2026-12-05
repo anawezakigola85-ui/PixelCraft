@@ -52,12 +52,33 @@ Expected: `dist/index.html`, `dist/assets/*`, no TypeScript errors. Chunk-size a
 | `GEMINI_API_KEY` | Optional (free) | `AIza...` | **Free tier** — enables Gemini text chat and audio transcription. Get it at `https://aistudio.google.com/api-keys`. |
 | `OPENAI_API_KEY` | Optional | `sk-...` | Enables OpenAI chat/image/transcription. Image generation needs this key. |
 | `ANTHROPIC_API_KEY` | Optional | `sk-ant-...` | Enables Anthropic chat. |
+| `PEXELS_API_KEY` | Optional | `...` | Real stock photos/videos in Studio → Media → Stock library. Free key: `https://www.pexels.com/api/`. |
+| `PIXABAY_API_KEY` | Optional | `...` | Real stock photos/videos from Pixabay. Free key: `https://pixabay.com/api/docs/`. |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional | — | Enables Google sign-in. |
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` / `MICROSOFT_TENANT` | Optional | — | Enables Microsoft sign-in. |
 | `APPLE_CLIENT_ID` / `APPLE_TEAM_ID` / `APPLE_KEY_ID` / `APPLE_PRIVATE_KEY` | Optional | — | Enables Apple sign-in. |
 
 Without AI keys the AI features return an honest "provider not configured" error.
 Without OAuth values the provider buttons show a disabled state.
+
+### Remote template catalogue (updates without a frontend deploy)
+
+Templates in `backend/catalog/templates.json` are served at:
+
+- `GET /api/catalog` — full catalogue (`version`, `updatedAt`, `templates`)
+- `GET /api/catalog/version` — lightweight version for update checks
+
+To publish new templates:
+
+1. Add entries to `backend/catalog/templates.json` (each id must start with `remote-`).
+2. Increase `version` (for example `2026.12.05.1`).
+3. Push to the repo and redeploy the backend.
+
+The installed app fetches the new catalogue, caches it in `localStorage`, and shows
+a **“New templates are ready”** banner. Bundled templates still work offline.
+
+The frontend also emits `version.json` on every build. A running tab polls it and
+offers a **“Reload now”** update prompt when a newer Vercel deploy is live.
 
 ---
 

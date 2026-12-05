@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import { navigate, useLocation } from './Router'
 import { useAuth } from '../store/authStore'
 import { loadSettings } from '../store/settings'
+import { useCatalog } from '../store/catalogStore'
 import { ProtectedRoute } from '../components/auth/ProtectedRoute'
+import UpdateBanner from '../components/ui/UpdateBanner'
 import Dashboard from './Dashboard'
 import Editor from './Editor'
 import SettingsPage from './SettingsPage'
@@ -29,6 +31,8 @@ export default function App() {
   useEffect(() => {
     void loadSettings()
     void useAuth.getState().loadSession()
+    // Bundled templates stay available offline; this adds the remote ones.
+    void useCatalog.getState().load()
   }, [])
 
   useEffect(() => {
@@ -52,5 +56,10 @@ export default function App() {
   else if (location.startsWith('/ai')) page = <AIImageGen />
   else page = <Dashboard />
 
-  return <ProtectedRoute fallback={<Loading />}>{page}</ProtectedRoute>
+  return (
+    <>
+      <ProtectedRoute fallback={<Loading />}>{page}</ProtectedRoute>
+      <UpdateBanner />
+    </>
+  )
 }

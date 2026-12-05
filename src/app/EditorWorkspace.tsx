@@ -18,7 +18,8 @@ import { useAuth } from '../store/authStore'
 import { deleteMedia, getAllMedia } from '../lib/projects'
 import { exportVideo, type ExportFormat } from '../lib/exportVideo'
 import { designToDataUrl } from '../lib/previewSvg'
-import { TEMPLATES } from '../data/templates'
+import { useTemplates } from '../store/catalogStore'
+import { searchStockMedia, type StockMediaType, type StockProvider } from '../lib/stockMedia'
 import {
   ALL_EFFECTS, EFFECT_CATEGORIES, effectsToCss,
   type ClipEffect, type StudioEffect,
@@ -298,6 +299,7 @@ export default function EditorWorkspace() {
   const selectedElementId = useEditor((s) => s.selectedElementId)
   const zoom = useEditor((s) => s.timelineZoom)
   const { session } = useAuth()
+  const templates = useTemplates()
 
   const [aspect, setAspect] = useState<AspectRatio>(project?.aspectRatio || '9:16')
   const [rail, setRail] = useState<RailPanel>('effects')
@@ -344,12 +346,21 @@ export default function EditorWorkspace() {
   const [licenseTitle, setLicenseTitle] = useState('')
   const [licenseArtist, setLicenseArtist] = useState('')
   const [licenseRef, setLicenseRef] = useState('')
+  const [stockProvider, setStockProvider] = useState<StockProvider>('pexels')
+  const [stockType, setStockType] = useState<StockMediaType>('photo')
+  const [stockQuery, setStockQuery] = useState('')
+  const [stockResults, setStockResults] = useState<Asset[]>([])
+  const [stockLoading, setStockLoading] = useState(false)
+  const [stockError, setStockError] = useState('')
+  const [stockPage, setStockPage] = useState(1)
+  const [stockHasMore, setStockHasMore] = useState(false)
 
   const stageRef = useRef<HTMLDivElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const musicPreviewRef = useRef<HTMLAudioElement | null>(null)
   const musicRequestRef = useRef(0)
+  const stockRequestRef = useRef(0)
   const licensedFileRef = useRef<HTMLInputElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const dragRef = useRef<{
@@ -361,7 +372,7 @@ export default function EditorWorkspace() {
   } | null>(null)
 
   const templateAssets = useMemo<Asset[]>(
-    () => TEMPLATES.map((tp) => ({
+    () => templates.map((tp) => ({
       id: `tpl-${tp.id}`,
       name: tp.name,
       kind: 'template',
@@ -371,7 +382,7 @@ export default function EditorWorkspace() {
       template: tp,
       thumbnail: designToDataUrl(tp),
     })),
-    [],
+    [templates],
   )
 
   // Follow the real timeline. No artificial 30-second floor: an 8-second
@@ -949,7 +960,13 @@ export default function EditorWorkspace() {
       const clip: Clip = {
         id: v4(), trackId, start, duration: fallback, name: asset.name, src: asset.src,
         mediaId: media.some((m) => m.id === asset.id) ? asset.id : undefined,
-        params: {},
+        params: asset.credit || asset.license
+          ? {
+              mediaTitle: asset.name,
+              mediaCredit: [asset.credit, asset.license].filter(Boolean).join(' · '),
+              mediaSource: asset.sourceUrl,
+            }
+          : {},
       }
       nextClips.push(clip)
       message = `“${asset.name}” added to the ${trackId.replace('track-', '')} track`
@@ -979,6 +996,51 @@ export default function EditorWorkspace() {
     })
     persistEditor()
     setStatus(message)
+  }
+
+  const runStockSearch = async (append = false) => {
+    const q = stockQuery.trim()
+    if (!q) {
+      setStockError('Type what you need, for example “coffee”, “Nairobi” or “sunset”.')
+      return
+    }
+    const requestId = ++stockRequestRef.current
+    const page = append ? stockPage + 1 : 1
+    setStockLoading(true)
+    setStockError('')
+    try {
+      const result = await searchStockMedia({ provider: stockProvider, query: q, type: stockType, page })
+      if (requestId !== stockRequestRef.current) return
+      const found: Asset[] = result.items.map((item) => ({
+        id: `stock-${item.provider}-${item.kind}-${item.id}`,
+        name: item.title,
+        kind: item.kind,
+        src: item.src,
+        thumbnail: item.poster,
+        label: item.provider === 'pexels' ? 'PEXELS' : 'PIXABAY',
+        credit: item.creator,
+        license: item.license,
+        sourceUrl: item.sourceUrl,
+        duration: item.duration,
+      }))
+      setStockResults((prev) => {
+        if (!append) return found
+        const seen = new Set(prev.map((asset) => asset.id))
+        return [...prev, ...found.filter((asset) => !seen.has(asset.id))]
+      })
+      setStockPage(result.page)
+      setStockHasMore(result.hasMore)
+      setStatus(
+        found.length
+          ? `${found.length} real stock ${stockType === 'video' ? 'videos' : 'photos'} from ${stockProvider}`
+          : `No ${stockType === 'video' ? 'videos' : 'photos'} found. Try another word.`,
+      )
+    } catch (error) {
+      if (requestId !== stockRequestRef.current) return
+      setStockError(error instanceof Error ? error.message : 'Could not search stock media.')
+    } finally {
+      if (requestId === stockRequestRef.current) setStockLoading(false)
+    }
   }
 
   const handleRemoveAsset = async (asset: Asset) => {
@@ -1681,7 +1743,9 @@ export default function EditorWorkspace() {
           <div className="border-b p-3" style={{ borderColor: C.border }}>
             <div className="mb-2 flex items-center justify-between gap-2">
               <h2 className="font-display text-sm font-semibold capitalize">{rail}</h2>
-              <span className="text-[10px]" style={{ color: C.muted }}>{visibleAssets.length} items</span>
+              <span className="text-[10px]" style={{ color: C.muted }}>
+                {visibleAssets.length + (rail === 'media' ? stockResults.length : 0)} items
+              </span>
             </div>
             {(rail === 'media' || rail === 'audio') && (
               <button
@@ -1716,6 +1780,141 @@ export default function EditorWorkspace() {
           </div>
 
           <div className="flex-1 overflow-y-auto p-3">
+            {rail === 'media' && (
+              <div className="mb-3 rounded-xl p-2.5" style={{ background: C.panel2, border: `1px solid ${C.border}` }}>
+                <div className="flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5" style={{ color: C.cyan }} />
+                  <p className="flex-1 text-[11px] font-semibold" style={{ color: C.text }}>Stock library</p>
+                  <span className="rounded px-1 py-0.5 text-[7px] font-bold" style={{ background: `${C.purple}33`, color: C.cyan }}>REAL MEDIA</span>
+                </div>
+                <p className="mt-1 text-[9px] leading-snug" style={{ color: C.muted }}>
+                  Search real photos and videos from Pexels or Pixabay. Keys stay on the server, and the creator + licence travel with every clip.
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-1">
+                  {(['pexels', 'pixabay'] as StockProvider[]).map((provider) => (
+                    <button
+                      key={provider}
+                      type="button"
+                      onClick={() => {
+                        setStockProvider(provider)
+                        setStockResults([])
+                        setStockHasMore(false)
+                        setStockError('')
+                      }}
+                      className="rounded py-1 text-[9px] font-semibold capitalize transition"
+                      style={{
+                        background: stockProvider === provider ? `${C.purple}44` : C.stage,
+                        color: stockProvider === provider ? C.cyan : C.muted,
+                        border: `1px solid ${stockProvider === provider ? C.purple : C.border}`,
+                      }}
+                    >
+                      {provider}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1 grid grid-cols-2 gap-1">
+                  {(['photo', 'video'] as StockMediaType[]).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => {
+                        setStockType(type)
+                        setStockResults([])
+                        setStockHasMore(false)
+                        setStockError('')
+                      }}
+                      className="rounded py-1 text-[9px] font-semibold capitalize transition"
+                      style={{
+                        background: stockType === type ? `${C.purple}44` : C.stage,
+                        color: stockType === type ? C.cyan : C.muted,
+                        border: `1px solid ${stockType === type ? C.purple : C.border}`,
+                      }}
+                    >
+                      {type === 'photo' ? 'Photos' : 'Videos'}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 flex gap-1">
+                  <input
+                    value={stockQuery}
+                    onChange={(e) => setStockQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void runStockSearch()
+                    }}
+                    placeholder="coffee, Nairobi, sunset…"
+                    aria-label="Search stock photos and videos"
+                    className="h-7 min-w-0 flex-1 rounded px-2 text-[10px] outline-none"
+                    style={{ background: C.stage, color: C.text, border: `1px solid ${C.border}` }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void runStockSearch()}
+                    disabled={stockLoading}
+                    className="flex h-7 items-center gap-1 rounded px-2 text-[9px] font-semibold disabled:opacity-40"
+                    style={{ background: `${C.purple}33`, color: C.cyan, border: `1px solid ${C.purple}` }}
+                    title="Search stock media"
+                  >
+                    <Search className="h-3 w-3" /> {stockLoading ? '…' : 'Search'}
+                  </button>
+                </div>
+                {stockError && (
+                  <p className="mt-2 rounded p-1.5 text-[9px] leading-snug" style={{ background: '#7f1d1d33', color: '#fca5a5' }}>
+                    {stockError}
+                  </p>
+                )}
+                {stockLoading && (
+                  <p className="mt-2 text-[9px]" style={{ color: C.cyan }}>Searching {stockProvider}…</p>
+                )}
+                {stockResults.length > 0 && (
+                  <div className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-0.5" style={{ scrollbarWidth: 'thin' }}>
+                    <div className="grid grid-cols-2 gap-2">
+                      {stockResults.map((asset) => (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          onClick={() => void addAsset(asset)}
+                          className="group overflow-hidden rounded-lg text-left"
+                          style={{ background: C.stage, border: `1px solid ${C.border}` }}
+                          title={`Add ${asset.name} — ${asset.credit || 'creator'} (${asset.license || 'licensed'})`}
+                        >
+                          <div className="relative flex h-16 items-center justify-center overflow-hidden">
+                            {asset.thumbnail ? (
+                              <img src={asset.thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" />
+                            ) : asset.kind === 'video' && asset.src ? (
+                              <video
+                                src={asset.src}
+                                className="h-full w-full object-cover"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
+                            ) : (
+                              <ImageIcon className="h-5 w-5 text-white/70" />
+                            )}
+                            <span className="absolute bottom-1 left-1 rounded px-1 text-[7px] font-bold text-white/90" style={{ background: '#0009' }}>
+                              {asset.label}
+                            </span>
+                          </div>
+                          <p className="truncate px-1.5 pt-1 text-[9px]" style={{ color: C.text }}>{asset.name}</p>
+                          <p className="truncate px-1.5 pb-1 text-[8px]" style={{ color: C.muted }}>{asset.credit}</p>
+                        </button>
+                      ))}
+                    </div>
+                    {stockHasMore && (
+                      <button
+                        type="button"
+                        onClick={() => void runStockSearch(true)}
+                        disabled={stockLoading}
+                        className="w-full rounded py-1 text-[9px] disabled:opacity-40"
+                        style={{ background: C.stage, color: C.cyan, border: `1px solid ${C.border}` }}
+                      >
+                        Load more {stockType === 'video' ? 'videos' : 'photos'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             {rail === 'brand' ? (
               <div className="space-y-3">
                 <div className="rounded-xl p-4" style={{ background: C.stage, border: `1px solid ${C.border}` }}>
