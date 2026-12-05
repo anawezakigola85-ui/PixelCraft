@@ -3,7 +3,8 @@
  * project whose canvas, background and elements match the gallery preview.
  */
 
-import type { Clip, Project, ProjectElement, Template } from './types'
+import type { AspectRatio, Clip, Project, ProjectElement, Template, TemplateMedia } from './types'
+import type { StockMedia } from './stockMedia'
 import { newProject, saveProject, ASPECT_RATIOS } from './projects'
 import { useProjects } from '../store/projectsStore'
 import { useAuth } from '../store/authStore'
@@ -79,6 +80,96 @@ export async function applyTemplate(template: Template): Promise<Project> {
 
   // Open the applied template in Pro Studio, where the real media, layers and
   // timeline actually live.
+  navigate('/workspace')
+  return seeded
+}
+
+/** Landscape, portrait or square canvas that fits the chosen stock media. */
+function aspectForMedia(media: StockMedia): AspectRatio {
+  const width = Number(media.width) || 0
+  const height = Number(media.height) || 0
+  if (width > 0 && height > 0) {
+    if (height > width * 1.15) return '9:16'
+    if (width > height * 1.15) return '16:9'
+    return '1:1'
+  }
+  return media.kind === 'video' ? '9:16' : '16:9'
+}
+
+/**
+ * Start a real Studio project from a stock photo or video.
+ *
+ * The clip is placed on the matching timeline track, so preview, trimming and
+ * export work immediately, and the creator/licence travel with the project.
+ */
+export async function createProjectFromStock(media: StockMedia): Promise<Project> {
+  const aspectRatio = aspectForMedia(media)
+  const size = ASPECT_RATIOS[aspectRatio]
+  const project = newProject(
+    (media.title || 'Stock media').slice(0, 80),
+    'social',
+    aspectRatio,
+    useAuth.getState().session?.userId,
+  )
+
+  const duration = media.kind === 'video'
+    ? Math.min(Math.max(Number(media.duration) || 6, 3), 30)
+    : 5
+
+  const clip: Clip = {
+    id: v4(),
+    trackId: media.kind === 'video' ? 'track-video' : 'track-overlay',
+    start: 0,
+    duration,
+    name: media.title,
+    src: media.src,
+    params: {
+      transition: 'fade',
+      fadeIn: 0.35,
+      fadeOut: 0.35,
+      muted: true,
+      poster: media.poster,
+      mediaTitle: media.title,
+      mediaCredit: `${media.creator} · ${media.license}`,
+      mediaSource: media.sourceUrl,
+    },
+  }
+
+  const templateMedia: TemplateMedia = {
+    kind: media.kind,
+    src: media.src,
+    poster: media.poster,
+    title: media.title,
+    creator: media.creator,
+    license: media.license,
+    licenseUrl: media.licenseUrl,
+    sourceUrl: media.sourceUrl,
+  }
+
+  const seeded: Project = {
+    ...project,
+    background: '#090A0F',
+    canvasWidth: size.w,
+    canvasHeight: size.h,
+    elements: [],
+    clips: [clip],
+    media: templateMedia,
+    updatedAt: Date.now(),
+  }
+
+  await saveProject(seeded)
+
+  useProjects.setState({
+    current: seeded,
+    projects: [seeded, ...useProjects.getState().projects.filter((p) => p.id !== seeded.id)],
+  })
+  useEditor.setState({
+    selectedProjectId: seeded.id,
+    selectedElementId: undefined,
+    elements: [],
+    clips: [clip],
+  })
+
   navigate('/workspace')
   return seeded
 }

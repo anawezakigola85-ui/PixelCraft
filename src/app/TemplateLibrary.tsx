@@ -3,8 +3,9 @@ import { Search, Filter, Star, LayoutGrid, Sparkles } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import DesignPreview from '../components/ui/DesignPreview'
+import StockSearchPanel from '../components/stock/StockSearchPanel'
 import { useTemplates } from '../store/catalogStore'
-import { applyTemplate } from '../lib/templates'
+import { applyTemplate, createProjectFromStock } from '../lib/templates'
 import { useLocation } from './Router'
 import { useUI } from '../store/ui'
 import { useSettings } from '../store/settings'
@@ -103,6 +104,12 @@ export default function TemplateLibrary() {
       </header>
 
       <main className="mx-auto max-w-7xl px-8 py-8 space-y-10">
+        <StockSearchPanel
+          onUse={async (media) => {
+            await createProjectFromStock(media)
+          }}
+        />
+
         <section>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
