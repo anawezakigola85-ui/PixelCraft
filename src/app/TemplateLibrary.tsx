@@ -38,6 +38,32 @@ function mixTemplates(base: Template[], extra: Template[], every = 4): Template[
   return result
 }
 
+function TemplateTile({ tp, hero = false, onOpen }: { tp: Template; hero?: boolean; onOpen: (tp: Template) => void }) {
+  return (
+    <button
+      className={cn(
+        'group glass rounded-2xl p-0 text-left hover:border-[var(--color-accent-3)] hover:translate-y-[-3px] transition-all overflow-hidden',
+        hero && 'md:col-span-2 lg:col-span-2',
+      )}
+      onClick={() => onOpen(tp)}
+      title={`Open "${tp.name}" in the editor`}
+    >
+      <div className="relative h-44 bg-[#090A0F]">
+        <DesignPreview design={tp} className="absolute inset-0 h-full w-full" />
+        <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
+          Use template →
+        </span>
+      </div>
+      <div className="p-3 border-t border-[var(--color-border)]">
+        <p className="text-sm font-medium truncate">{tp.name}</p>
+        <p className="text-[10px] text-[var(--color-text-muted)] truncate">
+          {tp.style} · {tp.aspectRatio} · {tp.elements.filter((el) => el.type === 'text').length} text layers
+        </p>
+      </div>
+    </button>
+  )
+}
+
 export default function TemplateLibrary() {
   const location = useLocation()
   const [search, setSearch] = useState('')
@@ -105,30 +131,6 @@ export default function TemplateLibrary() {
   )
 
   const visibleCategories = showAllCategories ? CATEGORIES : CATEGORIES.slice(0, 8)
-
-  const Tile = ({ tp, hero = false }: { tp: Template; hero?: boolean }) => (
-    <button
-      className={cn(
-        'group glass rounded-2xl p-0 text-left hover:border-[var(--color-accent-3)] hover:translate-y-[-3px] transition-all overflow-hidden',
-        hero && 'md:col-span-2 lg:col-span-2',
-      )}
-      onClick={() => void applyTemplate(tp)}
-      title={`Open "${tp.name}" in the editor`}
-    >
-      <div className="relative h-44 bg-[#090A0F]">
-        <DesignPreview design={tp} className="absolute inset-0 h-full w-full" />
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
-          Use template →
-        </span>
-      </div>
-      <div className="p-3 border-t border-[var(--color-border)]">
-        <p className="text-sm font-medium truncate">{tp.name}</p>
-        <p className="text-[10px] text-[var(--color-text-muted)] truncate">
-          {tp.style} · {tp.aspectRatio} · {tp.elements.filter((el) => el.type === 'text').length} text layers
-        </p>
-      </div>
-    </button>
-  )
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -228,7 +230,7 @@ export default function TemplateLibrary() {
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filtered.map((tp) => (
-              <Tile key={tp.id} tp={tp} />
+              <TemplateTile key={tp.id} tp={tp} onOpen={(template) => void applyTemplate(template)} />
             ))}
           </div>
           {filtered.length === 0 && (
