@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, Filter, Star, LayoutGrid, Sparkles, Infinity as InfinityIcon } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import DesignPreview from '../components/ui/DesignPreview'
 import StockSearchPanel from '../components/stock/StockSearchPanel'
 import { useTemplates } from '../store/catalogStore'
 import { applyTemplate, createProjectFromStock } from '../lib/templates'
@@ -14,6 +13,7 @@ import type { Language } from '../lib/i18n'
 import { t } from '../lib/i18n'
 import type { Template } from '../lib/types'
 import { cn } from '../lib/utils'
+import TemplateThumbnail from '../components/ui/TemplateThumbnail'
 
 const CATEGORIES = [
   'All', 'TikTok', 'Canva', 'CapCut', 'Instagram', 'YouTube', 'Reels', 'Shorts', 'Music', 'Cinematic',
@@ -48,9 +48,9 @@ function TemplateTile({ tp, hero = false, onOpen }: { tp: Template; hero?: boole
       onClick={() => onOpen(tp)}
       title={`Open "${tp.name}" in the editor`}
     >
-      <div className="relative h-44 bg-[#090A0F]">
-        <DesignPreview design={tp} className="absolute inset-0 h-full w-full" />
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
+      <div className="relative">
+        <TemplateThumbnail template={tp} showTitle={false} className="aspect-[4/5] w-full" />
+        <span className="absolute inset-x-2 bottom-2 rounded-full bg-black/65 px-3 py-1 text-center text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
           Use template →
         </span>
       </div>
@@ -201,7 +201,7 @@ export default function TemplateLibrary() {
                 className="glass rounded-2xl p-3 flex gap-4 text-left cursor-pointer hover:border-[var(--color-accent-3)] transition-all"
                 onClick={() => void applyTemplate(featured[0])}
               >
-                <DesignPreview design={featured[0]} className="h-24 w-24 shrink-0 rounded-xl" />
+                <TemplateThumbnail template={featured[0]} showTitle={false} compact className="h-24 w-24 shrink-0 rounded-xl" />
                 <div className="min-w-0 py-1">
                   <div className="flex items-center gap-2 mb-2">
                     <Star className="h-4 w-4 text-[var(--color-warning)]" />
@@ -215,7 +215,7 @@ export default function TemplateLibrary() {
                 className="glass rounded-2xl p-3 flex gap-4 text-left cursor-pointer hover:border-[var(--color-accent-3)] transition-all"
                 onClick={() => void applyTemplate(featured[1])}
               >
-                <DesignPreview design={featured[1]} className="h-24 w-24 shrink-0 rounded-xl" />
+                <TemplateThumbnail template={featured[1]} showTitle={false} compact className="h-24 w-24 shrink-0 rounded-xl" />
                 <div className="min-w-0 py-1">
                   <div className="flex items-center gap-2 mb-2">
                     <LayoutGrid className="h-4 w-4 text-[var(--color-accent-2)]" />

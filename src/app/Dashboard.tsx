@@ -13,7 +13,7 @@ import { useProjects } from '../store/projectsStore'
 import { useUI } from '../store/ui'
 import { useAuth } from '../store/authStore'
 import { ProjectCard } from './ProjectCard'
-import DesignPreview from '../components/ui/DesignPreview'
+import TemplateThumbnail from '../components/ui/TemplateThumbnail'
 import { useTemplates } from '../store/catalogStore'
 import { applyTemplate } from '../lib/templates'
 import { generateTemplates } from '../lib/templateGenerator'
@@ -277,8 +277,8 @@ export default function Dashboard() {
                   onClick={() => void applyTemplate(tp)}
                   className="group glass rounded-2xl overflow-hidden text-left hover:border-[var(--color-accent-3)] hover:translate-y-[-2px] transition-all"
                 >
-                  <div className="relative h-40 bg-[#090A0F]">
-                    <DesignPreview design={tp} className="absolute inset-0 h-full w-full" />
+                  <div className="relative h-44 overflow-hidden">
+                    <TemplateThumbnail template={tp} showTitle={false} className="h-full w-full" />
                     <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
                       Use →
                     </span>

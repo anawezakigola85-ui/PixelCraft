@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Logo from '../components/ui/Logo'
 import DesignPreview from '../components/ui/DesignPreview'
+import TemplateThumbnail from '../components/ui/TemplateThumbnail'
 import { navigate } from './Router'
 import { useEditor } from '../store/editor'
 import { useProjects, storeMediaFile } from '../store/projectsStore'
@@ -18,6 +19,7 @@ import { useAuth } from '../store/authStore'
 import { deleteMedia, getAllMedia } from '../lib/projects'
 import { exportVideo, type ExportFormat } from '../lib/exportVideo'
 import { designToDataUrl } from '../lib/previewSvg'
+import { generateTemplates } from '../lib/templateGenerator'
 import { useTemplates } from '../store/catalogStore'
 import { searchStockMedia, type StockMediaType, type StockProvider } from '../lib/stockMedia'
 import {
@@ -372,7 +374,7 @@ export default function EditorWorkspace() {
   } | null>(null)
 
   const templateAssets = useMemo<Asset[]>(
-    () => templates.map((tp) => ({
+    () => [...templates, ...generateTemplates(60)].map((tp) => ({
       id: `tpl-${tp.id}`,
       name: tp.name,
       kind: 'template',
@@ -2142,7 +2144,7 @@ export default function EditorWorkspace() {
                       <button type="button" onClick={() => void addAsset(asset)} className="block w-full text-left" title={`Add ${asset.name}`}>
                         <div className="relative flex h-16 items-center justify-center overflow-hidden" style={{ background: asset.gradient || C.stage }}>
                           {asset.template ? (
-                            <DesignPreview design={asset.template} className="absolute inset-0 h-full w-full" />
+                            <TemplateThumbnail template={asset.template} showTitle={false} compact className="absolute inset-0 h-full w-full" />
                           ) : asset.thumbnail ? (
                             <img src={asset.thumbnail} alt="" className="h-full w-full object-cover" />
                           ) : (
