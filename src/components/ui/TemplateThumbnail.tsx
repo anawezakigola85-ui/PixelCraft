@@ -7,7 +7,7 @@
  * the name, style and aspect ratio stay readable at gallery size.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { Template } from '../../lib/types'
 import { templateVisual } from '../../lib/templateVisual'
@@ -40,9 +40,49 @@ export default function TemplateThumbnail({
   const media = template.media
   const visual = templateVisual(template)
   const [failed, setFailed] = useState(false)
+  const [videoFailed, setVideoFailed] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const hoverTimer = useRef<number | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   const poster = media ? (media.kind === 'video' ? media.poster || '' : media.src) : ''
+  const isVideo = media?.kind === 'video' && !!media.src
+  const showVideo = hovering && isVideo && !videoFailed
 
   useEffect(() => setFailed(false), [poster])
+  useEffect(() => setVideoFailed(false), [media?.src])
+
+  useEffect(() => () => {
+    if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current)
+  }, [])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !showVideo) return
+    void video.play().catch(() => {
+      /* Poster stays visible if the browser blocks autoplay. */
+    })
+  }, [showVideo])
+
+  // Load the clip only after the pointer has rested on the card, then play it
+  // muted and looping. Moving away removes the <video> so large galleries do
+  // not keep dozens of decoders alive.
+  const startPreview = () => {
+    if (!isVideo) return
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current)
+    hoverTimer.current = window.setTimeout(() => {
+      hoverTimer.current = null
+      setHovering(true)
+    }, 140)
+  }
+
+  const stopPreview = () => {
+    if (hoverTimer.current !== null) {
+      window.clearTimeout(hoverTimer.current)
+      hoverTimer.current = null
+    }
+    setHovering(false)
+  }
 
   const diamond = visual.shape === 'diamond'
   const badgeStyle: CSSProperties = {
@@ -54,7 +94,11 @@ export default function TemplateThumbnail({
   }
 
   return (
-    <div className={cn('relative isolate overflow-hidden bg-[#0B0B12]', className)}>
+    <div
+      className={cn('relative isolate overflow-hidden bg-[#0B0B12]', className)}
+      onMouseEnter={startPreview}
+      onMouseLeave={stopPreview}
+    >
       {/* Palette base keeps the card colourful even if a remote image fails. */}
       <div
         className="absolute inset-0"
@@ -67,8 +111,25 @@ export default function TemplateThumbnail({
           alt={media?.title ? `${media.title} — ${template.name}` : template.name}
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
           onError={() => setFailed(true)}
+        />
+      )}
+
+      {showVideo && media && (
+        <video
+          ref={videoRef}
+          key={media.src}
+          src={media.src}
+          poster={media.poster}
+          className="absolute inset-0 h-full w-full object-cover"
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="auto"
+          aria-hidden="true"
+          onError={() => setVideoFailed(true)}
         />
       )}
 
@@ -98,6 +159,12 @@ export default function TemplateThumbnail({
       {showCategory && !compact && (
         <span className="absolute right-2.5 top-2.5 rounded-full border border-white/20 bg-black/55 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/90 backdrop-blur">
           {template.category}
+        </span>
+      )}
+
+      {isVideo && !showVideo && !compact && !showTitle && (
+        <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white/85 backdrop-blur">
+          <span aria-hidden="true">▶</span> Play
         </span>
       )}
 
