@@ -16,6 +16,7 @@ import { ProjectCard } from './ProjectCard'
 import DesignPreview from '../components/ui/DesignPreview'
 import { useTemplates } from '../store/catalogStore'
 import { applyTemplate } from '../lib/templates'
+import { generateTemplates } from '../lib/templateGenerator'
 import { getAllMedia, nextProjectName } from '../lib/projects'
 import type { Project } from '../lib/types'
 
@@ -73,12 +74,13 @@ export default function Dashboard() {
 
   const filteredTemplates = useMemo(() => {
     if (!query) return templates.slice(0, 3)
-    return templates.filter((tp) =>
+    // Search the endless TikTok/CapCut designs as well as the curated packs.
+    return [...templates, ...generateTemplates(120)].filter((tp) =>
       [tp.name, tp.description, tp.category, tp.style, tp.aspectRatio,
         ...(tp.layoutPreview?.textLines || []),
         ...tp.elements.map((e) => e.text || '')]
         .some((value) => value.toLowerCase().includes(query)),
-    )
+    ).slice(0, 12)
   }, [query, templates])
 
   const recent = useMemo(() => [...filtered].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4), [filtered])
@@ -262,7 +264,7 @@ export default function Dashboard() {
               </p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => navigate('/templates')}>
-              View all {templates.length} →
+              Browse endless templates →
             </Button>
           </div>
           {filteredTemplates.length === 0 ? (

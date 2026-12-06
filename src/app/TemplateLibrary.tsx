@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Search, Filter, Star, LayoutGrid, Sparkles } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Search, Filter, Star, LayoutGrid, Sparkles, Infinity as InfinityIcon } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import DesignPreview from '../components/ui/DesignPreview'
 import StockSearchPanel from '../components/stock/StockSearchPanel'
 import { useTemplates } from '../store/catalogStore'
 import { applyTemplate, createProjectFromStock } from '../lib/templates'
+import { generateTemplates } from '../lib/templateGenerator'
 import { useLocation } from './Router'
 import { useUI } from '../store/ui'
 import { useSettings } from '../store/settings'
@@ -20,6 +21,23 @@ const CATEGORIES = [
   'Event', 'Travel', 'Motivation', 'Quotes', 'Ads',
 ]
 
+/**
+ * Blend the endless designs into the curated packs without moving cards that
+ * were already on screen: one generated template after every `every` curated
+ * ones, with the rest appended (and appended again on every "load more").
+ */
+function mixTemplates(base: Template[], extra: Template[], every = 4): Template[] {
+  if (!extra.length) return base
+  const result: Template[] = []
+  let next = 0
+  base.forEach((template, index) => {
+    result.push(template)
+    if ((index + 1) % every === 0 && next < extra.length) result.push(extra[next++])
+  })
+  while (next < extra.length) result.push(extra[next++])
+  return result
+}
+
 export default function TemplateLibrary() {
   const location = useLocation()
   const [search, setSearch] = useState('')
@@ -28,10 +46,41 @@ export default function TemplateLibrary() {
     return CATEGORIES.includes(fromUrl) ? fromUrl : 'All'
   })
   const [showAllCategories, setShowAllCategories] = useState(false)
+  const [generatedCount, setGeneratedCount] = useState(40)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const lastAutoLoadRef = useRef(0)
   const templates = useTemplates()
   const featured = useMemo(() => templates.slice(0, 4), [templates])
   const langVal = useSettings((s) => s.language) as Language
   const { setSearchQuery } = useUI()
+
+  // Searching scans a wider slice of the endless library, while normal
+  // browsing loads 40 at a time for speed.
+  const generatedTarget = search.trim() ? Math.min(Math.max(generatedCount, 120), 240) : generatedCount
+  const allTemplates = useMemo(
+    () => mixTemplates(templates, generateTemplates(generatedTarget)),
+    [templates, generatedTarget],
+  )
+
+  const supportsEndless = search.trim() === '' && ['All', 'TikTok', 'CapCut'].includes(category)
+
+  useEffect(() => {
+    if (!supportsEndless) return
+    const node = loadMoreRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        const now = Date.now()
+        if (now - lastAutoLoadRef.current < 1200) return
+        lastAutoLoadRef.current = now
+        setGeneratedCount((count) => count + 40)
+      },
+      { rootMargin: '900px 0px' },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [supportsEndless, category])
 
   useEffect(() => setSearchQuery(''), [setSearchQuery])
   useEffect(() => {
@@ -41,7 +90,7 @@ export default function TemplateLibrary() {
 
   const filtered = useMemo(
     () =>
-      templates.filter((tp) => {
+      allTemplates.filter((tp) => {
         const catOk = category === 'All' || tp.category.toLowerCase() === category.toLowerCase()
         // Accept the common misspelling "cupcut" as well as "capcut".
         const s = search.trim().toLowerCase().replace(/cup[\s-]?cut/g, 'capcut')
@@ -52,7 +101,7 @@ export default function TemplateLibrary() {
           tp.elements.some((el) => (el.text || '').toLowerCase().includes(s))
         return catOk && (s ? nameOk : true)
       }),
-    [search, category, templates],
+    [search, category, allTemplates],
   )
 
   const visibleCategories = showAllCategories ? CATEGORIES : CATEGORIES.slice(0, 8)
@@ -114,7 +163,12 @@ export default function TemplateLibrary() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
               <Filter className="h-4 w-4" />
-              <span>{filtered.length} ready-to-edit templates</span>
+              <span>{filtered.length} templates loaded</span>
+              {supportsEndless && (
+                <span className="hidden items-center gap-1 rounded-full bg-[var(--color-accent-2)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent-2)] sm:flex">
+                  <InfinityIcon className="h-3 w-3" /> endless TikTok &amp; CapCut
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               {visibleCategories.map((c) => (
@@ -181,6 +235,22 @@ export default function TemplateLibrary() {
             <div className="text-center py-16 text-[var(--color-text-muted)] flex flex-col items-center gap-3">
               <Sparkles className="h-6 w-6" />
               <p className="text-sm">No template matches that search. Try another word or category.</p>
+            </div>
+          )}
+
+          {supportsEndless && (
+            <div ref={loadMoreRef} className="mt-8 flex flex-col items-center gap-2 pb-4">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="text-xs"
+                onClick={() => setGeneratedCount((count) => count + 40)}
+              >
+                Load 40 more templates
+              </Button>
+              <p className="text-[11px] text-[var(--color-text-muted)]">
+                Scroll for more — fresh TikTok &amp; CapCut designs load automatically, each with real licensed media.
+              </p>
             </div>
           )}
         </section>

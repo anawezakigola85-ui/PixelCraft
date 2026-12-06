@@ -157,7 +157,7 @@ export default function LeftSidebar() {
               <Monitor className="h-8 w-8 mb-2" />
               <span className="text-xs">Browse templates</span>
             </button>
-            <p className="text-[10px] text-[var(--color-text-muted)]">132 real editable designs, including TikTok, Canva and CapCut packs.</p>
+            <p className="text-[10px] text-[var(--color-text-muted)]">Endless editable designs with TikTok, Canva and CapCut packs — fresh templates load as you scroll.</p>
           </div>
         )}
 
