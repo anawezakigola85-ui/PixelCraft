@@ -6,6 +6,7 @@
 import type { AspectRatio, Clip, Project, ProjectElement, Template, TemplateMedia } from './types'
 import type { StockMedia } from './stockMedia'
 import { newProject, saveProject, ASPECT_RATIOS } from './projects'
+import { resolveTemplateMusic } from '../data/templateMusic'
 import { useProjects } from '../store/projectsStore'
 import { useAuth } from '../store/authStore'
 import { useEditor } from '../store/editor'
@@ -52,6 +53,30 @@ export async function applyTemplate(template: Template): Promise<Project> {
         },
       }]
     : []
+
+  // Every template also opens with its real, licensed soundtrack on the Audio
+  // track. The credit stays in the clip params so it can be shown in Studio.
+  const music = template.music || resolveTemplateMusic(template)
+  clips.push({
+    id: v4(),
+    trackId: 'track-audio',
+    start: 0,
+    duration: 6,
+    name: music.title,
+    src: music.src,
+    params: {
+      kind: 'music',
+      volume: 0.7,
+      fadeIn: 0.6,
+      fadeOut: 0.9,
+      musicTitle: music.title,
+      musicCredit: `${music.creator} · ${music.license}`,
+      musicLicense: music.license,
+      musicLicenseUrl: music.licenseUrl,
+      musicSource: music.sourceUrl,
+      musicMood: music.mood,
+    },
+  })
 
   const seeded: Project = {
     ...project,

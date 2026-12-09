@@ -5,12 +5,19 @@
  * miniature wireframe. This component does the same: the licensed photo or
  * video poster fills the card, a large topic icon identifies the template, and
  * the name, style and aspect ratio stay readable at gallery size.
+ *
+ * Hovering also previews the template's real, licensed soundtrack. The track
+ * name stays on the artwork, so it is obvious that the template opens with
+ * music in Studio and in the exported video.
  */
 
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { Music2 } from 'lucide-react'
 import type { Template } from '../../lib/types'
+import { resolveTemplateMusic } from '../../data/templateMusic'
 import { templateVisual } from '../../lib/templateVisual'
+import { useTemplateSound } from '../../store/templateSound'
 import { cn } from '../../lib/utils'
 
 interface Props {
@@ -38,12 +45,17 @@ export default function TemplateThumbnail({
   compact = false,
 }: Props) {
   const media = template.media
+  const music = template.music || resolveTemplateMusic(template)
   const visual = templateVisual(template)
+  const soundEnabled = useTemplateSound((state) => state.enabled)
   const [failed, setFailed] = useState(false)
   const [videoFailed, setVideoFailed] = useState(false)
   const [hovering, setHovering] = useState(false)
+  const [audioPlaying, setAudioPlaying] = useState(false)
+  const [audioBlocked, setAudioBlocked] = useState(false)
   const hoverTimer = useRef<number | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const poster = media ? (media.kind === 'video' ? media.poster || '' : media.src) : ''
   const isVideo = media?.kind === 'video' && !!media.src
   const showVideo = hovering && isVideo && !videoFailed
@@ -53,6 +65,7 @@ export default function TemplateThumbnail({
 
   useEffect(() => () => {
     if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current)
+    audioRef.current?.pause()
   }, [])
 
   useEffect(() => {
@@ -63,17 +76,43 @@ export default function TemplateThumbnail({
     })
   }, [showVideo])
 
+  // Preview the licensed soundtrack after the pointer rests on the card. A
+  // rejected play() (browser autoplay policy) simply keeps the card silent —
+  // the speaker control in the page header can be tapped to allow sound.
+  useEffect(() => {
+    if (!hovering || !soundEnabled) {
+      const audio = audioRef.current
+      if (audio) {
+        audio.pause()
+        audio.currentTime = 0
+      }
+      setAudioPlaying(false)
+      return
+    }
+    const audio = audioRef.current
+    if (!audio) return
+    audio.volume = 0.42
+    void audio.play()
+      .then(() => {
+        setAudioPlaying(true)
+        setAudioBlocked(false)
+      })
+      .catch(() => {
+        setAudioPlaying(false)
+        setAudioBlocked(true)
+      })
+  }, [hovering, soundEnabled, music.src])
+
   // Load the clip only after the pointer has rested on the card, then play it
-  // muted and looping. Moving away removes the <video> so large galleries do
-  // not keep dozens of decoders alive.
+  // muted and looping. Moving away removes the <video> and <audio> so large
+  // galleries do not keep dozens of decoders alive.
   const startPreview = () => {
-    if (!isVideo) return
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current)
     hoverTimer.current = window.setTimeout(() => {
       hoverTimer.current = null
       setHovering(true)
-    }, 140)
+    }, 180)
   }
 
   const stopPreview = () => {
@@ -82,6 +121,7 @@ export default function TemplateThumbnail({
       hoverTimer.current = null
     }
     setHovering(false)
+    setAudioPlaying(false)
   }
 
   const diamond = visual.shape === 'diamond'
@@ -133,6 +173,17 @@ export default function TemplateThumbnail({
         />
       )}
 
+      {hovering && soundEnabled && (
+        <audio
+          ref={audioRef}
+          key={music.src}
+          src={music.src}
+          loop
+          preload="auto"
+          onError={() => setAudioBlocked(true)}
+        />
+      )}
+
       {/* Readability gradient + palette tint. */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/15 to-black/30" />
       <div
@@ -162,10 +213,23 @@ export default function TemplateThumbnail({
         </span>
       )}
 
-      {isVideo && !showVideo && !compact && !showTitle && (
-        <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white/85 backdrop-blur">
-          <span aria-hidden="true">▶</span> Play
-        </span>
+      {!compact && !showTitle && (
+        <div className="absolute bottom-2 left-2 flex max-w-[calc(100%-5rem)] flex-col items-start gap-1">
+          {isVideo && !showVideo && (
+            <span className="flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white/85 backdrop-blur">
+              <span aria-hidden="true">▶</span> Play
+            </span>
+          )}
+          <span
+            className="flex min-w-0 items-center gap-1 rounded-full border border-white/20 bg-black/60 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white/85 backdrop-blur"
+            title={`Music: ${music.title} — ${music.creator} (${music.license})`}
+          >
+            <Music2 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{music.title}</span>
+            {hovering && audioPlaying && <span className="animate-pulse" aria-hidden="true">♪</span>}
+            {hovering && audioBlocked && <span aria-hidden="true">🔇</span>}
+          </span>
+        </div>
       )}
 
       {showTitle ? (
@@ -176,9 +240,12 @@ export default function TemplateThumbnail({
           <p className="mt-0.5 truncate text-[9px] font-semibold uppercase tracking-wide text-white/75">
             {visual.label} · {template.aspectRatio}
           </p>
+          <p className="mt-0.5 flex items-center gap-1 truncate text-[9px] font-semibold uppercase tracking-wide text-white/65">
+            <Music2 className="h-2.5 w-2.5 shrink-0" aria-hidden="true" /> {music.title}
+          </p>
         </div>
       ) : compact ? null : (
-        <span className="absolute bottom-2 right-2 max-w-[calc(100%-1rem)] truncate rounded-full border border-white/15 bg-black/55 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white/85 backdrop-blur">
+        <span className="absolute bottom-2 right-2 max-w-[4.5rem] truncate rounded-full border border-white/15 bg-black/55 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white/85 backdrop-blur">
           {visual.shortLabel}
         </span>
       )}

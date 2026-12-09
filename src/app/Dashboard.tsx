@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Plus, Search, Sparkles, Monitor, LayoutGrid, Wand2,
   Home, Film, Layers, Image as ImageIcon, Megaphone,
-  Clapperboard, Gauge, Mic, Eraser, Video,
+  Clapperboard, Gauge, Mic, Eraser, Video, Volume2, VolumeX,
 } from 'lucide-react'
 import Logo from '../components/ui/Logo'
 import LogoBackdrop from '../components/ui/LogoBackdrop'
@@ -17,7 +17,9 @@ import TemplateThumbnail from '../components/ui/TemplateThumbnail'
 import { useTemplates } from '../store/catalogStore'
 import { applyTemplate } from '../lib/templates'
 import { generateTemplates } from '../lib/templateGenerator'
+import { resolveTemplateMusic } from '../data/templateMusic'
 import { getAllMedia, nextProjectName } from '../lib/projects'
+import { useTemplateSound } from '../store/templateSound'
 import type { Project } from '../lib/types'
 
 const NAV: Array<{ label: string; icon: typeof Home; path: string }> = [
@@ -53,6 +55,8 @@ export default function Dashboard() {
   const { searchQuery, setSearchQuery } = useUI()
   const { session } = useAuth()
   const templates = useTemplates()
+  const soundEnabled = useTemplateSound((state) => state.enabled)
+  const toggleSound = useTemplateSound((state) => state.toggle)
   const [creating, setCreating] = useState(false)
   const [mediaCount, setMediaCount] = useState(0)
 
@@ -260,35 +264,55 @@ export default function Dashboard() {
               <p className="text-xs text-[var(--color-text-muted)] mt-1">
                 {query
                   ? `${filteredTemplates.length} template${filteredTemplates.length === 1 ? '' : 's'} matching “${searchQuery.trim()}”.`
-                  : 'Click any design to open a fully editable copy.'}
+                  : 'Hover a design to preview its video and licensed music, then click to edit it.'}
               </p>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => navigate('/templates')}>
-              Browse endless templates →
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={soundEnabled ? 'accent' : 'secondary'}
+                size="sm"
+                onClick={toggleSound}
+                title={soundEnabled ? 'Turn off template music previews' : 'Play template music when hovering'}
+              >
+                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">Sound {soundEnabled ? 'on' : 'off'}</span>
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate('/templates')}>
+                Browse endless templates →
+              </Button>
+            </div>
           </div>
           {filteredTemplates.length === 0 ? (
             <p className="text-sm text-[var(--color-text-muted)]">No templates match that search. Try a different word.</p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {filteredTemplates.map((tp) => (
-                <button
-                  key={tp.id}
-                  onClick={() => void applyTemplate(tp)}
-                  className="group glass rounded-2xl overflow-hidden text-left hover:border-[var(--color-accent-3)] hover:translate-y-[-2px] transition-all"
-                >
-                  <div className="relative h-44 overflow-hidden">
-                    <TemplateThumbnail template={tp} showTitle={false} className="h-full w-full" />
-                    <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
-                      Use →
-                    </span>
-                  </div>
-                  <div className="p-3 border-t border-[var(--color-border)]">
-                    <p className="text-sm font-medium truncate">{tp.name}</p>
-                    <p className="text-[10px] text-[var(--color-text-muted)] truncate">{tp.style} · {tp.aspectRatio}</p>
-                  </div>
-                </button>
-              ))}
+              {filteredTemplates.map((tp) => {
+                const music = tp.music || resolveTemplateMusic(tp)
+                return (
+                  <button
+                    key={tp.id}
+                    onClick={() => void applyTemplate(tp)}
+                    className="group glass rounded-2xl overflow-hidden text-left hover:border-[var(--color-accent-3)] hover:translate-y-[-2px] transition-all"
+                  >
+                    <div className="relative h-44 overflow-hidden">
+                      <TemplateThumbnail template={tp} showTitle={false} className="h-full w-full" />
+                      <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-3 py-1 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
+                        Use →
+                      </span>
+                    </div>
+                    <div className="p-3 border-t border-[var(--color-border)]">
+                      <p className="text-sm font-medium truncate">{tp.name}</p>
+                      <p className="text-[10px] text-[var(--color-text-muted)] truncate">{tp.style} · {tp.aspectRatio}</p>
+                      <p
+                        className="mt-0.5 text-[10px] text-[var(--color-text-muted)] truncate"
+                        title={`Music: ${music.title} — ${music.creator} (${music.license})`}
+                      >
+                        ♪ {music.title} · {music.creator}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           )}
         </section>

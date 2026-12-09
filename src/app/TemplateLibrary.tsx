@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Filter, Star, LayoutGrid, Sparkles, Infinity as InfinityIcon } from 'lucide-react'
+import { Search, Filter, Star, LayoutGrid, Sparkles, Infinity as InfinityIcon, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import StockSearchPanel from '../components/stock/StockSearchPanel'
 import { useTemplates } from '../store/catalogStore'
 import { applyTemplate, createProjectFromStock } from '../lib/templates'
 import { generateTemplates } from '../lib/templateGenerator'
+import { resolveTemplateMusic } from '../data/templateMusic'
 import { useLocation } from './Router'
 import { useUI } from '../store/ui'
 import { useSettings } from '../store/settings'
+import { useTemplateSound } from '../store/templateSound'
 import type { Language } from '../lib/i18n'
 import { t } from '../lib/i18n'
 import type { Template } from '../lib/types'
@@ -39,6 +41,7 @@ function mixTemplates(base: Template[], extra: Template[], every = 4): Template[
 }
 
 function TemplateTile({ tp, hero = false, onOpen }: { tp: Template; hero?: boolean; onOpen: (tp: Template) => void }) {
+  const music = tp.music || resolveTemplateMusic(tp)
   return (
     <button
       className={cn(
@@ -50,7 +53,7 @@ function TemplateTile({ tp, hero = false, onOpen }: { tp: Template; hero?: boole
     >
       <div className="relative">
         <TemplateThumbnail template={tp} showTitle={false} className="aspect-[4/5] w-full" />
-        <span className="absolute inset-x-2 bottom-2 rounded-full bg-black/65 px-3 py-1 text-center text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
+        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/65 px-3 py-1 text-center text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition">
           Use template →
         </span>
       </div>
@@ -58,6 +61,12 @@ function TemplateTile({ tp, hero = false, onOpen }: { tp: Template; hero?: boole
         <p className="text-sm font-medium truncate">{tp.name}</p>
         <p className="text-[10px] text-[var(--color-text-muted)] truncate">
           {tp.style} · {tp.aspectRatio} · {tp.elements.filter((el) => el.type === 'text').length} text layers
+        </p>
+        <p
+          className="mt-0.5 text-[10px] text-[var(--color-text-muted)] truncate"
+          title={`Music: ${music.title} — ${music.creator} (${music.license})`}
+        >
+          ♪ {music.title} · {music.creator}
         </p>
       </div>
     </button>
@@ -79,6 +88,8 @@ export default function TemplateLibrary() {
   const featured = useMemo(() => templates.slice(0, 4), [templates])
   const langVal = useSettings((s) => s.language) as Language
   const { setSearchQuery } = useUI()
+  const soundEnabled = useTemplateSound((state) => state.enabled)
+  const toggleSound = useTemplateSound((state) => state.toggle)
 
   // Searching scans a wider slice of the endless library, while normal
   // browsing loads 40 at a time for speed.
@@ -151,6 +162,16 @@ export default function TemplateLibrary() {
               className="w-full"
             />
           </div>
+          <Button
+            variant={soundEnabled ? 'accent' : 'secondary'}
+            size="sm"
+            onClick={toggleSound}
+            title={soundEnabled ? 'Turn off template music previews' : 'Play template music when hovering'}
+            className="text-xs"
+          >
+            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">Sound {soundEnabled ? 'on' : 'off'}</span>
+          </Button>
         </div>
       </header>
 

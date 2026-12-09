@@ -78,6 +78,20 @@ export interface TemplateMedia {
   sourceUrl: string
 }
 
+/** A real, licensed soundtrack that travels with a template. */
+export interface TemplateAudio {
+  /** Track name shown on the card and the Studio timeline. */
+  title: string
+  /** Full-size, CORS-enabled audio URL (MP3). */
+  src: string
+  creator: string
+  license: string
+  licenseUrl?: string
+  sourceUrl: string
+  /** Short mood label, e.g. "Lo-fi", "Cinematic", "Upbeat". */
+  mood?: string
+}
+
 export interface Project {
   id: string
   /** Local account that owns this project. Optional for legacy projects. */
@@ -181,6 +195,8 @@ export interface Template {
   >
   /** Real, licensed artwork shown under the editable layers. */
   media?: TemplateMedia
+  /** Real, licensed music that opens with the template in Studio. */
+  music?: TemplateAudio
   /** Palette and original lines, kept for fast gallery previews and search. */
   layoutPreview?: { colors: string[]; shapeCount: number; textLines: string[] }
 }

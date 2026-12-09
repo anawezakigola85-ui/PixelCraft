@@ -20,6 +20,7 @@ import { deleteMedia, getAllMedia } from '../lib/projects'
 import { exportVideo, type ExportFormat } from '../lib/exportVideo'
 import { designToDataUrl } from '../lib/previewSvg'
 import { generateTemplates } from '../lib/templateGenerator'
+import { resolveTemplateMusic } from '../data/templateMusic'
 import { useTemplates } from '../store/catalogStore'
 import { searchStockMedia, type StockMediaType, type StockProvider } from '../lib/stockMedia'
 import {
@@ -924,7 +925,26 @@ export default function EditorWorkspace() {
           mediaCredit: media ? `${media.creator} · ${media.license}` : undefined,
         },
       })
-      message = `“${asset.name}” added with ${newElements.length} editable layers${media ? ` and real ${media.kind}` : ''}`
+      const music = asset.template.music || resolveTemplateMusic(asset.template)
+      revealTrack(audioTrackId)
+      nextClips.push({
+        id: v4(), trackId: audioTrackId, start: placement?.start ?? 0, duration: 6,
+        name: music.title,
+        src: music.src,
+        params: {
+          kind: 'music',
+          volume: 0.7,
+          fadeIn: 0.6,
+          fadeOut: 0.9,
+          musicTitle: music.title,
+          musicCredit: `${music.creator} · ${music.license}`,
+          musicLicense: music.license,
+          musicLicenseUrl: music.licenseUrl,
+          musicSource: music.sourceUrl,
+          musicMood: music.mood,
+        },
+      })
+      message = `“${asset.name}” added with ${newElements.length} editable layers, ${media ? `real ${media.kind}` : 'artwork'} and licensed music`
     } else if (asset.kind === 'text' && asset.textPreset) {
       const preset = asset.textPreset
       const el = fullElement({
@@ -2854,6 +2874,11 @@ export default function EditorWorkspace() {
                 <Slider label="Fade in" value={Number(selectedClip?.params?.fadeIn || 0)} min={0} max={10} step={0.5} suffix="s" onChange={(v) => patchClipParams({ fadeIn: v })} disabled={!selectedClip} />
                 <Slider label="Fade out" value={Number(selectedClip?.params?.fadeOut || 0)} min={0} max={10} step={0.5} suffix="s" onChange={(v) => patchClipParams({ fadeOut: v })} disabled={!selectedClip} />
                 <p className="text-[9px]" style={{ color: C.muted }}>{selectedClip ? `Editing clip: ${selectedClip.name || 'Clip'}` : 'Select an audio clip on the timeline.'}</p>
+                {selectedClip && Boolean(selectedClip.params?.musicCredit) && (
+                  <p className="text-[8px] leading-snug" style={{ color: C.muted }}>
+                    Music: {String(selectedClip.params?.musicTitle || selectedClip.name || 'Licensed track')} · {String(selectedClip.params?.musicCredit)}
+                  </p>
+                )}
               </Section>
             )}
 
